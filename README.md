@@ -1,81 +1,147 @@
-# 番茄创作智能体
+# 写作智能体 V3.2
 
-## V2 工作台
+面向长文本生成与审改的多智能体事务型 Runtime，配套 Vue 3 + SSE 实时工作台。
 
-当前默认使用 V2 候选工作台。请看 [交接说明中的验证记录](GEMINI_先读.md#验证与边界)：自动写作与有限修订已完成历史真实评测，审稿仍可能漏报，正式定稿由作者确认。执行核心采用场景事务、节拍编译和滚动篇幅预算；最新架构拆分作者命令、业务阶段、上下文和模型网关，正文与记忆分别版本化，增加SQLite人物关系与当前状态查询。程序回归与本轮质量边界详见验收记录。
+**技术栈** · Python 3.12 · FastAPI · LangGraph StateGraph / Send · LangChain Core · Pydantic · 双 SQLite · Vue 3 · TypeScript · Vite · Docker Compose · GitHub Actions
 
-双击 `双击启动智能体.cmd` 启动 V2 的 FastAPI 与独立 Worker，访问 `http://127.0.0.1:8020/`。`双击试运行V2.cmd` 为同一入口的兼容别名。在原项目，`.agent_v2/v2-default.enabled` 标记默认切换；旧 HTTP 写入接口在该标记存在时返回 410。交接副本的双击和 PowerShell 入口直接调用 V2 启动脚本。V2 源码位于 `agent_runtime/v2/`，数据与持久检查点位于 `.agent_v2/`。旧稿只复制导入；迁移备份位于 `.agent_v2/legacy-backup/`。V2 与旧版的数据分开，不共写原稿；V2 不再提供可写的 `/advanced` 入口。
+## 系统架构
 
-V2 工作方式：创建作品 → 生成并确认大纲 → 按场景事务连续写作并保存事件账本 → 全文审稿 → 最多两轮定向修订 → 完整候选与剩余意见 → 作者采纳 → 导出。正式稿、候选和生成片段分别显示。故事设定页提供“保留设定，重新创作”，可清空正文、版本、审稿记录和旧缓存后用当前模型组合重写。疑义不会无限阻塞完整候选，技术错误会保留进度并暂停；语义复核服务异常会保留候选并明确标记待人工复核。
+```mermaid
+flowchart LR
+    UI["Vue 3 + TypeScript<br/>章节编辑 · 仲裁面板 · SSE 监控 · Trace 瀑布图"]
+    API["FastAPI /api/v2<br/>作品与任务 · /events · /trace"]
+    Work["独立 Worker"]
+    Flow["LangGraph 主状态机<br/>规划 · 写作 · 提取 · 审稿 · 修订"]
+    Send["V3.2 Send 并行委员会<br/>连续性 · 节奏文风 · 合规"]
+    Judge["确定性主编仲裁<br/>核对引文 · 按类别合并 · 隔离动作冲突"]
+    Adapter["V2GatewayChatModel<br/>LangChain Core 契约适配"]
+    Chat["Gateway<br/>契约校验 · 请求幂等 · 预算预留与结算"]
+    Tool["只读 @tool<br/>故事图与章节取证 · 机械守卫"]
+    DB[("业务 SQLite · data.sqlite3<br/>事务 · 请求账本 · 预算 · 故事图 · Trace Span")]
+    CP[("检查点 SQLite · checkpoints.sqlite3")]
+    Model["OpenAI-compatible 模型"]
 
-当前短故事规则按主 Skill 默认执行：固定 10 章，每章约 1,000–1,200 字，全文目标不少于 12,000 字；本项目全文硬上限为 18,000 字。程序按实际字符统计并在章节提交与全文审稿阶段验收。
-
-暂停后可在“故事设定”调整后续章节；新章节数不得直接删除已写章节。模型配置在任务创建时固定。密钥从配置的环境变量读取；新增供应商前需要自行配置对应环境变量。新任务当前默认使用同一硅基流动账户的 Qwen3.5-35B-A3B 写作 + Qwen3.5-122B-A10B 编辑/审稿；既有任务的模型快照保持原样。Qwen3.5-35B 负责低成本连续正文，Qwen3.5-122B 负责视角、重复、因果和篇幅复核；这个组合基于当前成本优先选型，不代表所有题材上的最佳模型。
-
-已有章节可显式分组合并，所有原文会保留在候选中。暂停时可以手动编辑正文、标题与导语；若要中途换模型，先结束当前任务（保留稿件），再使用新配置创建后续任务。费用单价统一按人民币/百万 token 输入，留空表示未知。
-
-预算只记录 token 与费用，不设置硬上限；请求次数默认也不设硬上限，可以在“模型与预算”中手动填入次数或 token 上限。调用前预留额度，已知用量返回后结算。未知用量保守保留；未知请求仅在用户明确确认可能重复计费后重新调用。恢复任务不会重置已用额度。未配置可靠单价时，费用不作为已知实际金额展示。
-
-2026-10-15 增加调用节省措施：修订与修后验收只向模型提供一份带编号的对应正文，本地原文与补丁校验保持完整。相同任务中，正文、相关前文、作者要求、大纲、模型配置和规则未变化的有效章节视角检查与明确裁定可复用；新问题或依赖变化仍重新核对，全文审稿和最终整稿验收继续保留。相同问题连续两次未取得有效修订进展时停止自动补救，保留候选与未解决意见，作者可核对后提出新的定向要求。
-
-空响应或缺少结束标记的结构化响应不再自动重发。硅基流动请求增加独立的总时间、首数据等待和暂停检查，不依赖流持续返回数据；关闭连接后供应商是否已经计费仍保持未知。工作台“费用明细”单列按返回用量计价、进行中及未结算预留，不将预留当作平台已扣费。
-
-2026-10-16 增加[重复与离场顺序的离线回归](docs/quality-regression.md)：14个匿名改写样例验证正常复现保留、明确删除范围和后章不变；不调用模型或生产任务。报告区分评分约束、机械规则缺口与未测的真实模型质量，不能把假响应测试通过当成模型准确率。运行 `python -m agent_runtime.v2.quality_regression`。
-
-同日补充[本地离场顺序检查](docs/departure-order-check.md)：本人已经上车、车辆已经驶离后，又直接走向车门时，程序记录证据并拦住修订新增的回退；明确回忆、计划、下车、返回或时间变化不会据此判错。本地规则不调用模型、不直接修改稿件，仅覆盖这一类明确顺序冲突。
-
-维护命令：
-
-```powershell
-.\.venv-review\Scripts\python.exe -m agent_runtime.v2.migrate           # 只预览
-.\.venv-review\Scripts\python.exe -m agent_runtime.v2.migrate --apply   # 备份并导入，任务保持暂停
-.\.venv-review\Scripts\python.exe -m pytest tests -q
-.\.venv-review\Scripts\python.exe evaluation/v2_live.py                # 真实模型评测，会计费；只使用已配置供应商
+    UI -->|提交任务与作者决策| API
+    API -->|SSE 与 Trace| UI
+    API --> DB
+    DB -->|领取待执行任务| Work
+    Work --> Flow
+    Flow <-->|interrupt / resume| CP
+    Flow -->|committee 模式| Send
+    Flow -->|写作与单审稿| Chat
+    Send --> Adapter
+    Adapter --> Chat
+    Send --> Tool
+    Send --> Judge
+    Judge -->|结构化意见| Flow
+    Chat --> DB
+    Chat --> Model
+    Tool -->|读取版本与证据| DB
 ```
 
-安装使用 `setup-agent.ps1` 与完整锁定的 `requirements-agent-verified.txt`。接口文档为 `/docs`；API 前缀 `/api/v2`。运行日志位于 `tmp/launcher/`，评测独立保存到 `evaluation/v2_runs/` 与 `evaluation/v2_quality_acceptance/`。若需回退，先停止 V2，保存 V2 导出与数据库，再使用 `.agent_v2/implementation-backup/` 中的启动脚本；不能让旧执行器和 V2 同时修改同一本作品。
+## 核心工程设计
 
-下面是旧版本的功能说明，供查看历史实现，不代表 V2 的执行链。
+1. **事务型 Runtime 与模型网关。** 阶段提交与业务状态在 SQLite 事务内更新，LangGraph 检查点承接大纲确认和恢复。委员会经 `V2GatewayChatModel` 接入统一 Gateway，由网关按请求指纹复用响应，在发送前预留预算，返回后按已报告用量结算。并行 Critic 写入复用 Store 的写锁及 SQLite WAL / `BEGIN IMMEDIATE`。见 [Engine](agent_runtime/v2/engine.py)、[Gateway](agent_runtime/v2/gateway.py)、[适配层](agent_runtime/v2/langchain_adapter.py)。
+2. **带原文证据的状态图与编辑影响闭包。** 人物、物品和关系投影保留章段来源，并区分当前事实、角色说法和回忆。作者改章后，`edit_impact` 沿已知依赖传播影响，对缺少依赖边的下游章节保留待复核状态。见 [故事图](agent_runtime/v2/story_graph.py)、[编辑影响分析](agent_runtime/v2/edit_impact.py)。
+3. **审改防劣化与停机。** 补丁匹配当前原文，提交前检查新增复读、时序问题和事实证据。连续无可核验改善或审稿依据未变时停止自动处理，保存候选及未解决意见，交作者决定。见 [补丁安全门禁](agent_runtime/v2/revision_safety.py)、[停机策略](agent_runtime/v2/review_stopping.py)。
+4. **三路审稿与确定性仲裁。** `Send` 并行派发角色专属 Skill。连续性官通过只读工具核查正文，调用数有硬上限。Fan-in 校验引文锚点，按缺陷大类聚簇，按优先级裁决互斥动作，低严重度意见进入 `advisory_notes`。见 [委员会](agent_runtime/v2/review_committee.py)、[只读工具](agent_runtime/v2/review_tools.py)。
+5. **Vue 实时可观测性。** SSE 用事件 ID 续传角色进度、工具调用、仲裁和预算变化。Trace 接口按 Span 输出角色用量和并行重叠时间，前端渲染瀑布图。审稿意见可以定位对应版本的原文，候选可对照并由作者采纳。见 [Trace](agent_runtime/v2/trace.py)、[Vue 工作台](frontend/)。
 
-基于 Python / FastAPI 的创作助手。只使用 `skills/` 的三个技能副本：核心梗创作使用 `fanqie-hit-short-story`，选题与局部修改使用 `fanqie-short-story`，投稿检查使用 `story-fanqie-compliance`。题材作为内容方向输入，不再拆成独立技能。
+## Eval 驱动演进
 
-首页默认确认大纲后自动连续写作，生成标题导语候选，执行编辑审稿、去AI味检查和本机合规检查，发现真实问题后自动修订整稿并复审，最后统一确认和导出。支持暂停、继续、中断恢复；整稿修改在工作副本生成，作者最后统一采用。已有故事可在标题下调整章节数和总篇幅，保留已写内容，只重新规划未写章节。正文以纯文本分段接收；截断时保存并接续，token 或费用预算耗尽时暂停，可从已保存片段继续。文学规则按当前任务选定的 Skill 原文执行，工程和投稿边界按 `本机规则.md` 执行。旧流程与实验工具位于 `/advanced`。
+### 三轮中文审稿 A/B
 
-## 启动
+每轮尝试同一组 **36 个变体**，覆盖一致性 16 个、审改可靠性 12 个和留出集 8 个。两臂使用 `gpt-6.2-sol`、推理档位 `low`、独立临时 SQLite，三轮均完成且无预算停止。每轮重新实跑 V2 Single，因此按轮次列出两臂。
 
-日常使用：双击 [双击启动智能体.cmd](双击启动智能体.cmd)，后台启动服务并自动打开 http://127.0.0.1:8020/ 。重复双击会打开已运行的服务。启动日志位于 tmp/launcher/；失败时窗口保留错误提示。
+| 轮次 / 两臂均有效变体 | 审稿臂 | 有效响应 | 缺陷召回 | 正常稿误报 | 原始锚点有效 | Mean / P50 / P95（秒） | 输入 / 输出 Token | 用量估算（¥） |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| V3.0 / 36 | V2 Single | 100.0% | 94.4% | 22.2% | 100.0% | 14.018 / 14.476 / 24.876 | 385,955 / 26,137 | 6.922976 |
+| V3.0 / 36 | Committee | 100.0% | 77.8% | 33.3% | 96.1% | 21.190 / 21.422 / 27.908 | 429,525 / 57,959 | 9.638888 |
+| V3.1 / 35 | V2 Single | 97.2% | 100.0% | 17.6% | 100.0% | 16.001 / 16.555 / 26.659 | 377,438 / 24,819 | 6.720542 |
+| V3.1 / 35 | Committee | 100.0% | 77.8% | 11.1% | 83.5% | 21.534 / 22.378 / 28.067 | 390,399 / 42,316 | 8.066519 |
+| V3.2 / 36 | V2 Single | 100.0% | 88.9% | 16.7% | 100.0% | 17.616 / 17.609 / 31.040 | 394,483 / 25,557 | 6.998391 |
+| V3.2 / 36 | Committee | 100.0% | 94.4% | 27.8% | 100.0% | 18.162 / 17.691 / 25.474 | 352,302 / 36,642 | 7.175861 |
 
-首次安装依赖仍可使用下方 PowerShell 命令。
+召回率和误报率分别使用有效问题稿和有效正常稿作分母。缺陷命中同时要求类别匹配和章段证据重叠。费用按返回用量估算，表中金额未计入预留。V3.1 的 V2 臂另有 ¥0.754755 未结算预留。评测涵盖只读审稿与视角补核，整稿采纳和实际改稿未评分。[评分实现](evaluation/v3_committee_benchmark.py)
 
-在项目根目录打开 PowerShell：
+- **V3.0** · 初版同锚点聚簇跨类别竞争。配对报告记录 3 条 V2 检出而委员会漏检的因果问题，以及 3 条新增误报。合规官输入 89,764 Token，编辑官输出 22,213 Token。来源 `evaluation/v3_runs/20261202_053644_909866Z/comparison_report.md`。
+- **V3.1** · 按缺陷类别隔离聚簇，低严重度分流，合规规则缩编。委员会正常稿误报率降至 11.1%，合规官输入降至 39,425 Token。召回率仍为 77.8%，正文锚点被过滤 16 条，报告记录 2 条因果和 2 条重复漏检。来源 `evaluation/v3_runs/20261202_063022_683039Z/comparison_report.md`。
+- **V3.2** · 连续性官恢复语义级重复类别、校准硬冲突严重度。编辑官仅提交逐字连续引文和至多 3 条短意见。视角补核保留来源核验门槛，实跑记录 36 个首轮批次、5 次来源复核。委员会召回率 94.4%、锚点有效率 100.0%、P95 为 25.474 秒，同时正常稿误报率为 27.8%，高于本轮 V2 的 16.7%。来源 `evaluation/v3_runs/20261202_070824_120850Z/comparison_report.md`。
 
-```powershell
-.\setup-agent.ps1
-.\启动智能体.ps1
+原始报告和同目录 `results.json` 是本地评测产物。各轮报告保留逐样本差异、分角色用量和仲裁统计。
+
+### 多章 Tool Calling 在线实测
+
+`20261202_105919_302538Z` 使用 `gpt-6.2-sol`。初始提示仅含待审章正文与人物名录。两例均执行工具，共 **3 次调用**，计入估算预算 **¥0.174374 / ¥5.00**。
+
+| 案例 | 工具调用 | 报告结论 |
+| --- | --- | --- |
+| `seal_custody`，4 章 | 2 次，`query_story_graph`、`get_chapter_excerpt` | 待核实。故事图检索无状态记录，摘录取了第 3 章，未取到第 1 章归属证据 |
+| `watch_location`，5 章 | 1 次，`query_story_graph` | 脚本判为已核实。模型取到第 2 章值守证据，并明确位置冲突以两章发生在同一天为前提 |
+
+来源 `evaluation/v3_tool_runs/20261202_105919_302538Z/tool_trace_report.md`。
+
+## 仓库导航
+
+| 路径 | 面试时建议查看 |
+| --- | --- |
+| [`agent_runtime/v2/`](agent_runtime/v2/) | 状态机、网关预算、故事状态图、审稿委员会和 Trace API |
+| [`frontend/`](frontend/) | 章节工作区、SSE 游标与瀑布图 |
+| [`evaluation/`](evaluation/) | A/B、历史证据工具调用 demo 与评测输入 |
+| [`tests/`](tests/) | 离线运行、并行审稿、预算、SSE 和托管回退回归 |
+
+根目录的 V1 遗留文件保留作历史迁移和向后兼容归档。
+
+## 快速启动
+
+### Docker 单服务
+
+使用 Docker Compose 2.24 或以上。在仓库根目录启动，同时运行 FastAPI 和独立 Worker。SQLite 账本及检查点、投稿包分别持久化到命名卷。[Compose 可选环境文件说明](https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/#additional-information)
+
+```sh
+docker compose up --build
 ```
 
-打开 http://127.0.0.1:8020/ 。首次安装后，日常只需执行启动脚本。
-模型配置使用根目录 `.env`，字段参考 `agent_runtime/.env.example`。
+访问 [新版工作台](http://127.0.0.1:8000/)、[经典工作台](http://127.0.0.1:8000/legacy/) 或 [健康检查](http://127.0.0.1:8000/api/v2/health)。
 
-## 目录
+镜像默认离线，根目录 `.env` 可缺省。需要真实模型时，按 [环境模板](agent_runtime/.env.example) 设置根目录 `.env`，填入 OpenAI-compatible 供应商配置与密钥，并显式设置 `AGENT_OFFLINE=false`。
 
-- `agent_runtime/`：服务、工作流、模型调用、状态管理和前端。
-- `skills/`：创作与审查技能。
-- `scripts/`：重名、重复检测与投稿打包工具。
-- `tests/`：回归测试。
-- `evaluation/`：评测脚本、输入与运行结果。
-- `短篇/`：创作任务、正文和导出内容。
-- `拆文库/`、`模板/`：分析资料与创作模板。
-- `AGENTS.md`、`WORKFLOW.md`：协作约定和创作规则。
+### 本地前后端联调
 
-## 验证
+使用 Python 3.12 和 Node 20.19+。在 Python 虚拟环境安装锁定依赖，从仓库根目录分别启动 API 与 Worker。
 
-新章节在提交前检查循环重复、跨章重复、明显篇幅异常，并用主 Skill 做单章语义审查。新建故事可选叙述视角与叙述者，确认大纲后按此创作。未采用的草稿最多自动修订两次；失败后保存诊断并暂停，不覆盖已有正文。终稿导出要求现稿程序检查与对应版本的语义审查通过。网页“稿件质量”可免费检查现稿，模型审稿与修订计入原预算。具体规则见 [质量检查说明](docs/writing-quality-20261005.md)。
-
-```powershell
-.\setup-agent.ps1 -TestOnly
+```sh
+python -m pip install -r requirements-agent-verified.txt
+python -m uvicorn agent_runtime.v2.api:app --host 127.0.0.1 --port 8000
 ```
 
-完整接口、高级流程和历史验证见 [运行说明](agent_runtime/README.md)。
+```sh
+python -m agent_runtime.v2.worker
+```
 
-整稿自动修订详情见 [自动修订说明](docs/automatic-revision-20261005.md)。
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+访问 [Vite 开发工作台](http://127.0.0.1:5173/)。`npm run build` 生成 `frontend/dist` 后重启 API，根路径自动托管 Vue。构建产物缺失时根路径回退到经典工作台。
+
+### 离线验证
+
+在仓库根目录运行后端检查。测试与两个 dry-run 均使用离线数据。在 Linux 上，全量测试还需要 `pwsh` 执行旧版投稿包脚本回归。
+
+```sh
+python -m pytest tests -q
+python -m evaluation.v3_committee_benchmark --suite all --dry-run
+python -m evaluation.v3_tool_calling_demo --dry-run
+```
+
+```sh
+cd frontend
+npm ci
+npx vue-tsc --noEmit
+npm run build
+```
+
+GitHub Actions 在 `main`、`master`、`feat/**` 上执行这两组检查。见 [CI 工作流](.github/workflows/ci.yml)。
