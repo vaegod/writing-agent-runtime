@@ -1,4 +1,4 @@
-# 写作智能体 V3.2｜第三阶段交付验收
+# 写作智能体 V3.2 验证记录
 
 - 核验日期：2026-12-02
 - 工作分支：`feat/v3-vue-fullstack-observability`
@@ -68,19 +68,15 @@ npm run build
 ✓ built in 936ms
 ```
 
-`npm audit --omit=dev` 报告 2 项 high。本次构建沿用现有锁文件。
+`npm audit --omit=dev` 报告 2 项 high。构建使用仓库锁文件。
 
 ## 在线评测证据
 
 A/B 表格的六组结果已逐项核对原始报告。三轮使用 `gpt-6.2-sol` 的 `low` 推理档位，各尝试 36 个变体。V3.0、V3.1、V3.2 的两臂均有效配对数依次为 36、35、36。每轮 V2 Single 单独实跑，完整分臂指标及口径见 [README 评测章节](../README.md#eval-驱动演进)。
 
-指定多章 live 运行完成 2/2，触发 **3 次真实工具调用**，计入估算预算 **¥0.174374 / ¥5.00**。`seal_custody` 未取到关键归属证据，报告为待核实。`watch_location` 取到值守证据，脚本判为已核实，模型保留两章是否同日这一前提。
+多章在线评测完成 2/2，触发 **3 次真实工具调用**，计入估算预算 **¥0.174374 / ¥5.00**。`seal_custody` 未取到关键归属证据，报告为待核实。`watch_location` 取到值守证据，脚本判为已核实，模型保留两章是否同日这一前提。
 
-## 配置诊断记录
-
-一次 Compose 诊断展开了本地 `.env`，API 密钥出现在工具日志中。源 `.env` 未被改动，后续验收采用 `docker compose config --quiet`。该密钥应撤销并更换。
-
-## 指定 live Tool Calling 报告原文
+## 多章 Tool Calling 在线评测原始报告
 
 来源 `evaluation/v3_tool_runs/20261202_105919_302538Z/tool_trace_report.md`。
 

@@ -83,7 +83,7 @@ flowchart LR
 
 ## 仓库导航
 
-| 路径 | 面试时建议查看 |
+| 路径 | 内容 |
 | --- | --- |
 | [`agent_runtime/v2/`](agent_runtime/v2/) | 状态机、网关预算、故事状态图、审稿委员会和 Trace API |
 | [`frontend/`](frontend/) | 章节工作区、SSE 游标与瀑布图 |
