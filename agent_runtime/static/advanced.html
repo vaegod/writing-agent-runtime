@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10231f" />
+    <title>Story Forge · Qwen Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/styles.css?v=20260907-8" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Story Forge home">
+        <span class="brand-mark">SF</span>
+        <span>
+          <strong>Story Forge</strong>
+          <small>QWEN AGENT / HUMAN-IN-THE-LOOP</small>
+        </span>
+      </a>
+      <div class="runtime-badge" id="runtimeBadge"><i></i><span>连接检查中</span></div>
+    </header>
+
+    <main class="shell">
+      <section class="hero reveal">
+        <div>
+          <p class="eyebrow">01 / CREATIVE CONTROL ROOM</p>
+          <h1>把灵感锻造成<br /><em>能交付的故事。</em></h1>
+          <p><a href="/">返回统一写作入口</a> · 这里保留旧任务和实验工具，使用审查、检索或返修前请确认适用范围。</p><p class="hero-copy">让模型负责发散，让 Skill 负责方法，让确定性工具守住投稿底线。</p>
+        </div>
+        <div class="hero-orbit" aria-hidden="true">
+          <span class="orbit orbit-a"></span><span class="orbit orbit-b"></span><span class="orbit-core">✦</span>
+        </div>
+      </section>
+
+      <section class="workspace-grid">
+        <aside class="rail reveal delay-1">
+          <div class="panel panel-create">
+            <div class="panel-kicker"><span>NEW RUN</span><span class="mono">01</span></div>
+            <h2>开一篇新故事</h2>
+            <p class="muted">从一句冲突开始，Agent 会逐阶段保存产物。</p>
+            <form id="createForm">
+              <label for="premise">核心设定 <span>*</span></label>
+              <textarea id="premise" required placeholder="例：订婚宴上未婚夫当众换了新娘，我决定追回母亲留下的股份。"></textarea>
+              <label for="titleHint">标题方向或已定标题 <small>可选</small></label>
+              <input id="titleHint" type="text" placeholder="还没有就留空" />
+              <label for="genreHint">题材线 <small>可选</small></label>
+              <select id="genreHint">
+                <option value="">让 Agent 判断</option>
+                <option value="婚恋">婚恋 / 追妻</option>
+                <option value="年代">年代 / 成长</option>
+                <option value="悬疑">悬疑 / 反转</option>
+                <option value="古言">古言 / 宅斗</option>
+                <option value="教育">教育 / 资格</option>
+              </select>
+              <label for="targetChars">正文目标字符数</label>
+              <input id="targetChars" type="number" min="100" max="1000000" value="10000" />
+              <label class="plan-option"><input id="exploreTopics" type="checkbox" />需要先发散多个选题</label>
+              <details class="import-plan">
+                <summary>已有设定或大纲？从这里接入</summary>
+                <label for="initialSetting">已有设定 <small>可选</small></label>
+                <textarea id="initialSetting" maxlength="30000" placeholder="粘贴人物、背景和已确认的事实"></textarea>
+                <label for="initialNames">角色全名 <small>可选，用于查重</small></label>
+                <input id="initialNames" placeholder="用逗号分隔，例如：林晚、周砚" />
+                <label for="initialOutline">已有大纲 <small>可选</small></label>
+                <textarea id="initialOutline" maxlength="30000" placeholder="粘贴大纲，已有内容不会重新生成"></textarea>
+                <label for="sectionCount">大纲节数</label>
+                <input id="sectionCount" type="number" min="1" max="12" value="10" />
+                <label for="initialLead">已定导语 <small>可选，150–250 字</small></label>
+                <textarea id="initialLead" maxlength="1000" placeholder="填写后会与上方已定标题一起采用；留空则生成初稿"></textarea>
+              </details>
+              <button class="button button-primary" type="submit"><span>启动创作</span><b>↗</b></button>
+            </form>
+            <div class="form-status" id="formStatus" role="status"></div>
+          </div>
+
+          <div class="panel panel-runtime reveal delay-2">
+            <div class="panel-kicker"><span>RUNTIME</span><span class="pulse-dot"></span></div>
+            <dl>
+              <div><dt>PROVIDER</dt><dd id="providerValue">—</dd></div>
+              <div><dt>MODEL</dt><dd id="modelValue">—</dd></div>
+              <div><dt>SKILLS</dt><dd id="skillValue">—</dd></div>
+              <div><dt>TOOLS</dt><dd id="toolValue">—</dd></div>
+              <div><dt>THINKING</dt><dd id="thinkingValue">—</dd></div>
+              <div><dt>MEMORY</dt><dd id="memoryValue">LOCAL / CHAT</dd></div>
+            </dl>
+            <p class="privacy-note"><span>⌁</span> API Key 只在服务端使用，浏览器不会读取。</p>
+          </div>
+        </aside>
+
+        <section class="main-column reveal delay-2">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-glyph">✦</div>
+            <p class="eyebrow">NO ACTIVE RUN</p>
+            <h2>工作台已就绪</h2>
+            <p>在左侧输入一个核心冲突，开始第一次端到端创作。</p>
+          </div>
+
+          <div class="run-view hidden" id="runView">
+            <div class="run-header">
+              <div>
+                <p class="eyebrow">ACTIVE RUN / <span class="mono" id="runIdLabel">—</span></p>
+                <h2 id="runTitle">未命名故事</h2>
+              </div>
+              <div class="run-actions"><button class="button button-ghost" id="offlineCheckButton">离线检查正文</button><button class="button button-ghost" id="refreshButton">刷新状态</button><button class="button button-danger" id="cancelButton">取消任务</button></div>
+            </div>
+
+            <div class="stage-card">
+              <p id="fixtureNote" class="muted hidden">离线预置演示：确认由测试数据模拟，模型响应预置，不代表真人评分或实际费用。</p>
+              <div class="stage-heading"><div><span class="eyebrow">PIPELINE</span><h3 id="stageName">创作规划</h3></div><span class="status-pill" id="statusPill">CREATED</span></div>
+              <div class="timeline" id="timeline"></div>
+              <div class="budget-controls">
+                <small id="budgetSummary">任务预算尚未发生用量</small>
+                <details><summary>调整任务预算</summary>
+                  <form id="budgetForm"><label>模型请求次数上限<input id="budgetCalls" type="number" min="1" max="10000" value="80" /></label><label>Token 预算（含估算）<input id="budgetTokens" type="number" min="1" max="100000000" value="2000000" /></label><button class="text-button" type="submit">保存预算</button></form>
+                  <small>用量未知时保守预留，预算扣减不等同于账单。调整后发送“重试”可继续。</small>
+                </details>
+              </div>
+              <div class="stage-footer"><p id="stageHint">准备开始。</p></div>
+            </div>
+
+            <div class="approval-card hidden" id="manualReviewCard">
+              <div><h3>审查存在分歧，等待你的复核</h3><p>先查看正文、修改差异和离线检查。接受后保留模型意见及你的理由；硬约束仍须通过。</p></div>
+              <textarea id="manualReviewReason" maxlength="6000" placeholder="填写复核依据，或具体修改意见"></textarea>
+              <div class="approval-actions"><button class="button button-primary" type="button" id="manualAcceptButton">接受修改并继续</button><button class="button button-ghost" type="button" id="manualReviseButton">按意见继续修订</button></div>
+            </div>
+            <div class="chat-panel" id="chatPanel">
+              <div class="chat-layout">
+                <section class="chat-main">
+                  <div class="chat-heading"><div><p class="eyebrow">STAGE DIALOGUE</p><h3>和当前阶段对话</h3><p>像使用 ChatGPT 一样讨论、追问和修改；回复不会自动覆盖文件。</p></div><span class="mono" id="chatPhaseLabel">创作规划 · 0 条消息</span></div>
+                  <div class="chat-messages" id="chatMessages"><div class="chat-empty"><span>✦</span><p>从这里开始和 Agent 讨论当前阶段。</p><small>可以要求它解释、重写、比较方案；只有点击“采用结果”才会写入产物。</small></div></div>
+                  <div class="focused-edit-actions"><button class="text-button" type="button" data-edit-prefix="只改标题：">修改标题／导语</button><button class="text-button" type="button" data-edit-prefix="修改设定：">修改设定并检查已写章节</button></div>
+                  <form class="chat-form" id="chatForm">
+                    <textarea id="chatInput" maxlength="6000" placeholder="例如：这个设定还不够强，请改得更有压迫感。确认后可说“采用并进入下一阶段”；脚本确认可说“立即执行”；想连续写到确认点可说“继续推进，直到写完”。按 Ctrl / ⌘ + Enter 发送。"></textarea>
+                    <div class="chat-form-footer"><span>对话会按阶段保存，并自动检索历史故事材料。</span><button class="button button-primary" id="chatSendButton" type="submit">发送 <b>↗</b></button></div>
+                  </form>
+                </section>
+                <aside class="memory-panel">
+                  <div class="working-memory" id="workingMemory">
+                    <div class="working-memory-heading"><span class="eyebrow">STORY MEMORY</span><span class="mono" id="workingTurnCount">0 TURNS</span></div>
+                    <p id="workingSummary">故事工作记忆会随着对话更新。</p>
+                    <div class="working-memory-facts" id="workingFacts"></div>
+                    <small id="workingNextAction">下一步：继续当前阶段</small>
+                  </div>
+                  <details class="working-memory" id="storyLedger">
+                    <summary>当前故事事实与原文依据</summary>
+                    <small id="storyLedgerStatus">尚未提取</small>
+                    <div class="memory-results" id="storyLedgerFacts"></div>
+                  </details>
+                  <details class="working-memory event-panel" id="eventPanel">
+                    <summary>事件变化与原文定位</summary>
+                    <p class="muted">章节顺序不等于事件时间；候选提取不代表事实已经确认。</p>
+                    <div id="eventSourceChoices"></div>
+                    <button class="text-button" type="button" id="extractEventsButton">批量提取选中来源（调用模型）</button>
+                    <div id="eventCards"></div>
+                  </details>
+                  <details class="working-memory event-panel">
+                    <summary>待确认的关键事件与时间关系</summary>
+                    <small id="eventPendingCount"></small>
+                    <div id="eventCoverageChoices"></div>
+                    <div id="eventRelationChoices"></div>
+                    <details class="manual-event">
+                      <summary>补充遗漏或格式错误的事件</summary>
+                      <p class="muted">引用必须来自当前原文；这里填写的含义与时间由你确认，不会自动猜测。</p>
+                      <label>来源<select id="manualEventSource"></select></label>
+                      <label>实体类别<select id="manualEventKind"><option value="item">物品</option><option value="character">人物</option></select></label>
+                      <label>实体名<input id="manualEventName" maxlength="100" /></label>
+                      <label>属性<select id="manualEventAttribute"><option value="holder">当前持有者</option><option value="owner">所有者</option><option value="location">位置</option><option value="identity">身份</option><option value="knowledge">已知主题</option></select></label>
+                      <label>事件类型<select id="manualEventOperation"><option value="assert">原文状态陈述</option><option value="transition">状态发生变化</option><option value="availability">知识不得提前获知的明确约束</option></select></label>
+                      <label>前态（未知留空）<input id="manualEventBefore" maxlength="500" /></label>
+                      <label>后态／知识主题<input id="manualEventAfter" maxlength="500" /></label>
+                      <label>实际时间锚点（未知留空）<input id="manualEventTime" type="number" min="0" max="1000" /></label>
+                      <label>逐字原句<textarea id="manualEventEvidence" minlength="4" maxlength="600"></textarea></label>
+                      <label>原句起始位置（重复出现时填写）<input id="manualEventStart" type="number" min="0" /></label>
+                      <button type="button" class="text-button" id="addManualEventButton">添加并确认这条事件</button>
+                    </details>
+                    <div class="event-relation-editor">
+                      <select id="eventRelationLeft" aria-label="先行事件"></select>
+                      <select id="eventRelationType" aria-label="时间关系"><option value="before">先于</option><option value="after">后于</option><option value="same_time">同时</option></select>
+                      <select id="eventRelationRight" aria-label="后行事件"></select>
+                    </div>
+                    <button class="text-button" type="button" id="confirmEventsButton">保存选中事件、覆盖范围与时间关系</button>
+                  </details>
+                  <div class="memory-heading"><div><p class="eyebrow">LOCAL MEMORY</p><h3>检索故事与参考素材</h3></div><div class="memory-heading-actions"><span class="mono" id="memoryCount">0 HITS</span><button class="text-button" id="rebuildMemoryButton" type="button">刷新索引</button></div></div>
+                  <p class="memory-description">当前作品与参考素材分别标注；未采纳方案不会进入故事事实。历史索引在后台构建。</p>
+                  <form class="memory-form" id="memoryForm"><input id="memoryQuery" maxlength="1000" placeholder="关键词：追妻、嫁妆、证据链…" /><button class="button button-ghost" id="memorySearchButton" type="submit">检索</button></form>
+                  <div class="memory-results" id="memoryResults"><p class="muted">聊天后会显示相关历史片段。</p></div>
+                </aside>
+              </div>
+            </div>
+
+            <div class="approval-card hidden" id="approvalCard">
+              <div class="approval-icon">!</div>
+              <div class="approval-copy"><p class="eyebrow">HUMAN CHECKPOINT</p><h3 id="approvalTitle">需要你的确认</h3><p id="approvalHint">检查当前产物后，选择继续或要求修改。</p></div>
+              <div class="approval-actions"><button class="button button-primary" id="approveButton">确认继续</button><button class="button button-ghost" id="reviseButton">要求修改</button></div>
+              <textarea class="approval-feedback" id="approvalFeedback" placeholder="修改意见（要求修改时填写，可选）"></textarea>
+            </div>
+
+            <section class="panel impact-panel">
+              <div class="panel-heading"><div><span class="eyebrow">CHANGE IMPACT</span><h3>修改影响</h3></div><button class="text-button" type="button" id="inspectImpactButton">查看影响（不调用模型）</button></div>
+              <p class="muted">采用设定后先核对生效范围、关键事件和受保护章节。未知范围进入复核，不自动扩大修改。</p>
+              <form id="impactScopeForm" class="impact-scope-form">
+                <label>生效范围<select id="impactScope"><option value="from_section">从指定小节开始</option><option value="global">全篇</option></select></label>
+                <label>起始小节<input id="impactFromSection" type="number" min="1" max="1000" value="2" /></label>
+                <label><input id="eventImpactEnabled" type="checkbox" />按事件报告限定返修（实验性，默认关闭）</label>
+                <button class="text-button" type="submit">确认范围并更新报告</button>
+              </form>
+              <div id="impactResults"><p class="muted">尚未查看影响报告。</p></div>
+            </section>
+
+            <div class="content-grid">
+              <div class="panel artifact-panel"><div class="panel-heading"><span class="eyebrow">ARTIFACTS</span><span class="mono" id="artifactCount">0 FILES</span></div><div class="artifact-list" id="artifactList"><p class="muted">暂无产物。</p></div></div>
+              <div class="panel log-panel"><div class="panel-heading"><span class="eyebrow">GUARDRAILS</span><span class="mono" id="toolCount">0 CHECKS</span></div><div class="log-list" id="logList"><p class="muted">工具检查结果会显示在这里。</p></div></div>
+            </div>
+
+            <div class="panel preview-panel"><div class="panel-heading"><span class="eyebrow">PREVIEW / <span id="previewLabel">选择产物</span></span><button class="text-button" id="copyButton">复制文本</button></div><pre class="preview-content" id="previewContent">点击左侧产物查看内容。</pre></div>
+          </div>
+        </section>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status"></div>
+    <!-- Versioned asset URL prevents an older cached UI from keeping completed runs read-only. -->
+    <script src="/static/app.js?v=20261001-4stages" defer></script>
+  </body>
+</html>

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>短故事 · 写作工作台</title>
+    <link rel="stylesheet" href="/workbench.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <aside id="sidebar">
+      <button id="close-nav" class="drawer-close" aria-label="收起目录">
+        ×
+      </button>
+      <a class="brand" href="/">短故事<span>写作工作台 / V2 试运行</span></a>
+      <button id="new" class="light">＋ 新的故事</button>
+      <div class="eyebrow">我的作品</div>
+      <nav id="books"></nav>
+      <div class="eyebrow">章节目录</div>
+      <nav id="chapters"></nav>
+      <footer>
+        <button id="models">模型与预算</button
+        ><button id="shutdown">退出后台</button
+        ><small id="health">正在连接后台</small>
+      </footer>
+    </aside>
+    <main>
+      <header>
+        <button id="toggle-nav" aria-label="切换侧栏">☰</button>
+        <div>
+          <span class="eyebrow">STORY STUDIO</span>
+          <h1 id="title">把一个念头，写成故事</h1>
+        </div>
+        <button id="toggle-panel">任务面板</button>
+      </header>
+      <section id="statusbar" aria-live="polite">
+        <b id="status">选择作品，或开始新的故事</b><span id="budget"></span>
+        <div id="controls"></div>
+      </section>
+      <nav class="tabs">
+        <button data-tab="body" class="active">正文</button
+        ><button data-tab="setting">故事设定</button
+        ><button data-tab="issues">编辑意见</button
+        ><button data-tab="logs">运行记录</button>
+      </nav>
+      <section id="body" class="view">
+        <div class="toolbar">
+          <button id="free-check" disabled>免费检查当前候选</button>
+          <button id="batch-edit" disabled>多章修改 · 预览后保存</button>
+          <select id="version" aria-label="正文版本">
+            <option value="candidate">候选稿</option>
+            <option value="accepted">正式稿</option>
+            <option value="diff">修改对照</option></select
+          ><label
+            >字号
+            <input id="font" type="range" min="18" max="26" value="20" /></label
+          ><button id="adopt">采纳完整候选</button
+          ><button id="adopt-unreviewed" class="danger">作者带意见采纳</button
+          ><button id="export">导出已采纳正式稿</button
+          ><button id="force-export" class="danger">强制导出候选</button>
+        </div>
+        <article id="manuscript">
+          <div class="empty">
+            <span>从一句核心梗开始</span>
+            <p>
+              确认大纲后，写作、审稿与有限修订会自动推进。<br />每一次修改都会保留版本，最终由你定稿。
+            </p>
+          </div>
+        </article>
+      </section>
+      <section id="setting" class="view" hidden>
+        <div class="toolbar">
+          <button id="replan">调整章节与要求</button
+          ><button id="merge-chapters">合并已有章节</button
+          ><button id="approve">确认大纲，自动推进</button>
+          <button id="edit-metadata">修改标题导语</button>
+          <button id="rewrite-settings" class="danger">保留设定，重新创作</button>
+        </div>
+        <div id="outline" class="paper"></div>
+        <div class="paper">
+          <h2>故事状态</h2>
+          <div id="facts"></div>
+        </div>
+      </section>
+      <section id="issues" class="view" hidden>
+        <section class="paper free-check-panel" aria-labelledby="offline-heading">
+          <div class="check-heading"><div><span class="eyebrow">当前稿件 · 本地核对</span><h2 id="offline-heading">免费检查</h2></div><button id="free-check-again" disabled>检查当前候选 · 免费</button></div>
+          <p class="note">核对重复、明确离场顺序和部分时间与场景衔接线索。检查不改正文，也不调用模型。</p>
+          <div id="offline-result" aria-live="polite"><p>尚未检查当前候选。</p></div>
+        </section>
+        <div class="paper">
+          <h2>编辑意见</h2>
+          <p>以下模型审稿及编辑意见属于对应稿件版本。旧稿意见与上方当前候选的免费报告分开显示。</p>
+          <div id="issue-list"></div>
+        </div>
+      </section>
+      <section id="logs" class="view" hidden>
+        <div class="paper">
+          <h2>运行记录</h2>
+          <div id="log-list"></div>
+          <h2>历史版本</h2>
+          <div id="versions"></div>
+        </div>
+      </section>
+    </main>
+    <aside id="panel">
+      <button id="close-panel" class="drawer-close" aria-label="收起任务面板">
+        ×
+      </button>
+      <div class="eyebrow">创作进度</div>
+      <h2 id="stage">等待开始</h2>
+      <p id="progress">把构思留给你，把连续推进交给工作台。</p>
+      <div class="rule"></div>
+      <label for="instruction">本次写作或修订要求</label
+      ><textarea
+        id="instruction"
+        rows="6"
+        placeholder="例如：删掉重复借钱的情节，保留人物的犹豫和转变。"
+      ></textarea>
+      <label for="chapter-scope">修订章节（留空表示全文）</label>
+      <p class="note">指定章节并填写要求时，只修改与验收这些章节，不重新审查整稿。</p>
+      <input id="chapter-scope" placeholder="例如：5,6" inputmode="numeric" />
+      <p id="estimate" class="note"></p>
+      <button id="write" class="primary">开始 / 继续创作</button
+      ><button id="revise">审稿、修订并验收</button
+      ><button id="compliance">投稿风险检查</button
+      ><button id="import">导入外部正文修改</button>
+      <div class="rule"></div>
+      <p class="note">
+        大纲确认后自动逐章推进。<br />最多两轮修订，失败章节最多再补救一次。<br />同一问题连续两次无有效进展时停止自动处理，保留候选与未解决意见。<br />正式稿在你采纳前保持原样。
+      </p>
+    </aside>
+    <dialog id="dialog">
+      <form id="dialog-form">
+        <h2 id="dialog-title"></h2>
+        <div id="dialog-fields"></div>
+        <p id="dialog-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" id="dismiss">取消</button
+          ><button type="submit" class="primary">保存</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="batch-dialog" aria-labelledby="batch-title">
+      <form id="batch-form">
+        <span class="eyebrow">作者修改 · 不调用模型</span><h2 id="batch-title">多章修改</h2>
+        <p id="batch-base" class="note"></p>
+        <label for="batch-chapter">选择章节，切换时保留尚未保存的修改</label>
+        <select id="batch-chapter"></select>
+        <label for="batch-text">本章正文</label><textarea id="batch-text" rows="12" spellcheck="false"></textarea>
+        <div id="batch-staged" class="note" aria-live="polite"></div>
+        <button id="batch-preview" type="button">预览全部修改差异</button>
+        <section id="batch-preview-result" hidden aria-live="polite" tabindex="-1"></section>
+        <p id="batch-error" class="error" role="alert"></p>
+        <div class="dialog-actions"><button id="batch-cancel" type="button">取消，不保存</button><button id="batch-save" type="submit" class="primary" disabled>一次保存全部修改</button></div>
+        <p class="note">只保存预览中的修改章节，生成一个新候选。正式稿保留，原任务保持暂停。</p>
+      </form>
+    </dialog>
+    <datalist id="model-options">
+      <option value="deepseek-ai/DeepSeek-V3.2"></option>
+      <option value="deepseek-ai/DeepSeek-V4-Flash"></option>
+      <option value="Qwen/Qwen3.6-35B-A3B"></option>
+      <option value="Qwen/Qwen3.6-27B"></option>
+      <option value="Qwen/Qwen3.5-35B-A3B"></option>
+      <option value="Qwen/Qwen3.5-122B-A10B"></option>
+    </datalist>
+    <div id="toast" role="status"></div>
+    <script src="/workbench.js" defer></script>
+    <script src="/free-check.js" defer></script>
+  </body>
+</html>

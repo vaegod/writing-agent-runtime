@@ -1,0 +1,229 @@
+"""Review tools over a pinned V2 manuscript snapshot.
+
+Create a fresh tool set for each agent run. The limit is shared across tools
+and counts validated calls that start execution, including failed lookups.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from functools import wraps
+from threading import Lock
+from typing import Annotated, Callable, ParamSpec, TypeVar
+
+from langchain_core.tools import BaseTool, tool
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from .departure import departure_conflicts
+from .primitives import digest
+from .repetition import adjacent_copies
+from .store import Store
+from .story_graph import project, view
+
+
+PositiveInt = Annotated[int, Field(ge=1)]
+P = ParamSpec("P")
+T = TypeVar("T")
+
+
+class StoryGraphArgs(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    person_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
+    start_chapter: PositiveInt = 1
+    end_chapter: PositiveInt | None = None
+    hops: int = Field(default=1, ge=0, le=3)
+
+    @model_validator(mode="after")
+    def check_range(self):
+        if self.end_chapter is not None and self.end_chapter < self.start_chapter:
+            raise ValueError("end_chapter must be at or after start_chapter")
+        return self
+
+
+class ChapterExcerptArgs(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    chapter: PositiveInt
+    start_paragraph: PositiveInt = 1
+    end_paragraph: PositiveInt | None = None
+    max_chars: int = Field(default=2000, ge=1, le=8000)
+
+    @model_validator(mode="after")
+    def check_range(self):
+        if self.end_paragraph is not None and self.end_paragraph < self.start_paragraph:
+            raise ValueError("end_paragraph must be at or after start_paragraph")
+        return self
+
+
+class MechanicalGuardsArgs(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    chapters: list[PositiveInt] = Field(min_length=1)
+
+
+class _ToolBudget:
+    def __init__(self, limit: int):
+        if type(limit) is not int or limit < 0:
+            raise ValueError("max_tool_calls must be a nonnegative integer")
+        self.limit = limit
+        self.used = 0
+        self.lock = Lock()
+
+    def wrap(self, func: Callable[P, T]) -> Callable[P, T | dict]:
+        @wraps(func)
+        def limited(*args: P.args, **kwargs: P.kwargs):
+            with self.lock:
+                if self.used == self.limit:
+                    return {
+                        "ok": False,
+                        "error": "tool_call_limit",
+                        "stop_tool_calls": True,
+                        "max_tool_calls": self.limit,
+                        "tool_calls_used": self.used,
+                        "message": "本次审稿的工具次数已用完，请依据已取得的资料结束工具调用。",
+                    }
+                self.used += 1
+            return func(*args, **kwargs)
+
+        return limited
+
+
+def _graph_for_person(graph: dict, person_name: str, first: int, last: int, hops: int) -> dict:
+    current = view(graph, before_chapter=last + 1)
+    frontier = {node["id"] for node in current["entities"]
+                if node["kind"] == "person" and person_name in (node["name"], node["id"])}
+    found_person = bool(frontier)
+    visible = set(frontier)
+    for _ in range(hops):
+        nearby = {node for row in current["relations"]
+                  if row["source"] in frontier or row["target"] in frontier
+                  for node in (row["source"], row["target"])}
+        frontier = nearby - visible
+        if not frontier:
+            break
+        visible.update(frontier)
+
+    def relevant_state(row):
+        return row["entity_id"] in visible or row.get("value_id") in visible
+
+    def relevant_relation(row):
+        return row["source"] in visible or row["target"] in visible
+
+    def in_range(row):
+        return first <= row["chapter"] <= last
+
+    all_states = [row for row in current["history"] if relevant_state(row) and in_range(row)]
+    all_links = [row for row in graph["relation_history"] if relevant_relation(row) and in_range(row)]
+    evidence_ids = {row["fact_id"] for row in all_states + all_links}
+    evidence = [row for row in graph["events"] if in_range(row) and (
+        row["fact_id"] in evidence_ids or (found_person and person_name in row["quote"])
+    )]
+    return {
+        "ok": True,
+        "person_name": person_name,
+        "person_found": found_person,
+        "revision": current["revision"],
+        "start_chapter": first,
+        "end_chapter": last,
+        "entities": [node for node in current["entities"] if node["id"] in visible],
+        "relations": [row for row in current["relations"] if row["source"] in visible and row["target"] in visible],
+        "current_states": [row for row in current["current_states"] if relevant_state(row)],
+        "history": all_states,
+        "relation_history": all_links,
+        "evidence": evidence,
+        "note": current["note"],
+    }
+
+
+def _paragraph_offsets(text: str) -> list[tuple[int, int]]:
+    offsets = []
+    start = 0
+    for line in text.splitlines(keepends=True):
+        if line.strip():
+            offsets.append((start + len(line) - len(line.lstrip()), start + len(line.rstrip())))
+        start += len(line)
+    return offsets
+
+
+def create_review_tools(
+    store: Store, book_id: str, *, max_tool_calls: int = 3, author_instruction: str = "",
+    expected_revision: str | None = None,
+) -> list[BaseTool]:
+    """Bind V2 read-only tools to the current candidate or accepted revision."""
+    budget = _ToolBudget(max_tool_calls)
+    with store.read() as db:
+        db.execute("BEGIN")
+        book = store.get("books", book_id, db)
+        revision_id = book["candidate"] or book["accepted"]
+        if revision_id is None:
+            raise ValueError("the book has no manuscript revision to review")
+        if expected_revision is not None and revision_id != expected_revision:
+            raise ValueError("the review manuscript revision has changed")
+        revision = store.get("revisions", revision_id, db)
+    chapters_by_number = {chapter["number"]: chapter for chapter in revision["chapters"]}
+    last_chapter = max(chapters_by_number, default=0)
+    # StoryGraphRepository.query populates a persistent cache on a miss. Use
+    # the same pure projection with this run's local snapshot instead.
+    graph = project(revision, book.get("plan") or {}, book["brief"])
+    instruction = "\n".join(filter(None, (book["brief"].get("constraints", ""), author_instruction)))
+
+    @tool(args_schema=StoryGraphArgs)
+    @budget.wrap
+    def query_story_graph(person_name: str, start_chapter: int = 1,
+                          end_chapter: int | None = None, hops: int = 1) -> dict:
+        """查询人物在截止章的关系和状态。历史与证据限制在所选章节范围内。"""
+        last = last_chapter if end_chapter is None else end_chapter
+        if not start_chapter <= last <= last_chapter:
+            raise ValueError("chapter range is outside this revision")
+        return deepcopy(_graph_for_person(graph, person_name, start_chapter, last, hops))
+
+    @tool(args_schema=ChapterExcerptArgs)
+    @budget.wrap
+    def get_chapter_excerpt(chapter: int, start_paragraph: int = 1,
+                            end_paragraph: int | None = None, max_chars: int = 2000) -> dict:
+        """按非空段落编号读取原文。锚点使用章内从零开始、左闭右开的字符偏移。"""
+        if chapter not in chapters_by_number:
+            raise ValueError(f"chapter {chapter} is absent from this revision")
+        text = chapters_by_number[chapter]["text"]
+        spans = _paragraph_offsets(text)
+        last = len(spans) if end_paragraph is None else end_paragraph
+        if not start_paragraph <= last <= len(spans):
+            raise ValueError("paragraph range is outside this chapter")
+        start, end = spans[start_paragraph - 1][0], spans[last - 1][1]
+        excerpt_end = min(end, start + max_chars)
+        return {
+            "ok": True,
+            "revision": revision_id,
+            "chapter": chapter,
+            "source_hash": digest(text),
+            "excerpt": text[start:excerpt_end],
+            "start_offset": start,
+            "end_offset": excerpt_end,
+            "truncated": excerpt_end < end,
+            "anchors": [
+                {"paragraph": number, "start": left, "end": right,
+                 "visible_end": min(right, excerpt_end)}
+                for number, (left, right) in enumerate(spans[start_paragraph - 1:last], start_paragraph)
+                if left < excerpt_end
+            ],
+        }
+
+    @tool(args_schema=MechanicalGuardsArgs)
+    @budget.wrap
+    def run_mechanical_guards(chapters: list[int]) -> dict:
+        """定位指定章节的相邻重复和离场顺序异常，保留跨章离场证据。"""
+        requested = set(chapters)
+        if missing := requested - chapters_by_number.keys():
+            raise ValueError(f"chapters absent from this revision: {sorted(missing)}")
+        checks = [
+            {"kind": "adjacent_copy", "chapter": number, **row}
+            for number in sorted(requested)
+            for row in adjacent_copies(chapters_by_number[number]["text"], instruction)
+        ]
+        source = [chapters_by_number[n] for n in sorted(chapters_by_number) if n <= max(requested)]
+        checks.extend(row for row in departure_conflicts(source) if row["chapter"] in requested)
+        checks.sort(key=lambda row: (row["chapter"], row["paragraph"], row["kind"]))
+        return {"ok": True, "revision": revision_id, "chapters": sorted(requested), "findings": checks}
+
+    return [query_story_graph, get_chapter_excerpt, run_mechanical_guards]

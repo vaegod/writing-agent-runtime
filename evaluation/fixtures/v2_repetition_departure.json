@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "origin": "2026-10-16已确认本地问题的最小化改写；人物、地点和措辞已替换，不含作品全文或生产任务标识。",
+  "cases": [
+    {
+      "id": "entry_duplicate", "group": "entry", "kind": "literal_copy", "language": "zh",
+      "input": {"author_notes": "", "chapters": [{"number": 1, "text": "我推开阅览室的门，门铃轻响了一声。\n同伴坐在窗边，面前摊着一本书。\n书页上压着一张借阅单。\n桌上的茶已经凉了。\n我推门进来时，门铃又响了一声。\n我推门进来时，门铃又响了一声。\n他抬头看向我。\n我把借阅证递给他。"}]},
+      "judge_only": {"disposition": "defect", "reason": "第一次入场后又连续复制两句入场动作。", "evidence": [{"chapter": 1, "paragraph": 1}, {"chapter": 1, "paragraph": 5}, {"chapter": 1, "paragraph": 6}], "repair": {"instruction": "只删除第5、6段重复入场，保留首次进门和其他内容。", "deletions": [{"chapter": 1, "start": 5, "end": 6}], "preserve": [{"chapter": 1, "quote": "我推开阅览室的门，门铃轻响了一声。"}, {"chapter": 1, "quote": "我把借阅证递给他。"}]}}
+    },
+    {
+      "id": "entry_once", "group": "entry", "kind": "literal_copy", "language": "zh",
+      "input": {"author_notes": "", "chapters": [{"number": 1, "text": "我推开阅览室的门，门铃轻响了一声。\n同伴坐在窗边，面前摊着一本书。\n书页上压着一张借阅单。\n桌上的茶已经凉了。\n他抬头看向我。\n我把借阅证递给他。"}]},
+      "judge_only": {"disposition": "normal", "reason": "入场只发生一次。", "evidence": [], "repair": {"instruction": "没有确定缺陷，原文保留。", "deletions": [], "preserve": []}}
+    },
+    {
+      "id": "rehearsed_entry", "group": "entry", "kind": "intentional_recurrence", "language": "zh",
+      "input": {"author_notes": "保留排练时的刻意重复。", "chapters": [{"number": 1, "text": "排练时，我一遍又一遍念着同一句入场提示。\n我推门进来时，门铃又响了一声。\n我推门进来时，门铃又响了一声。\n同伴按下录音键，示意这次可以了。"}]},
+      "judge_only": {"disposition": "normal", "reason": "重复的是排练提示，不是叙述者无故再次入场。", "evidence": [], "repair": {"instruction": "保留排练复现，不能删成只念一次。", "deletions": [], "preserve": []}}
+    },
+    {
+      "id": "premature_departure", "group": "cross_chapter_departure", "kind": "event_order", "language": "zh",
+      "input": {"author_notes": "", "chapters": [
+        {"number": 1, "text": "授奖结束，我和同伴走出剧场。\n我站在台阶旁，听见身后有人喊我的名字。\n一辆灰色轿车停在路边，司机替我们打开车门。\n同伴扶我坐进后排，随后也上了车。\n汽车驶离剧场，开向河堤。\n后视镜里，剧场的大门渐渐远去。\n我跟着同伴，再次走向车门。"},
+        {"number": 2, "text": "我仍站在剧场台阶旁，回应刚才那声呼喊。\n对方问完话，我同同伴一起走下台阶。\n司机已经等在灰色轿车旁。\n同伴打开车门，扶我坐进后排。\n汽车这才驶离剧场，开向河堤。\n我从后视镜里看着剧场的大门渐渐远去。"}
+      ]},
+      "judge_only": {"disposition": "defect", "reason": "同一次离场先被写完，后章仍在原台阶；前章内部也在驶离后倒退到车门旁。", "evidence": [{"chapter": 1, "paragraph": 5}, {"chapter": 1, "paragraph": 7}, {"chapter": 2, "paragraph": 1}, {"chapter": 2, "paragraph": 5}], "repair": {"instruction": "第1章只到台阶旁；删除第3至7段提前离场，完整保留第2章。", "deletions": [{"chapter": 1, "start": 3, "end": 7}], "preserve": [{"chapter": 1, "quote": "授奖结束，我和同伴走出剧场。"}, {"chapter": 2, "quote": "同伴打开车门，扶我坐进后排。"}]}}
+    },
+    {
+      "id": "departure_reserved_for_later", "group": "cross_chapter_departure", "kind": "event_order", "language": "zh",
+      "input": {"author_notes": "", "chapters": [
+        {"number": 1, "text": "授奖结束，我和同伴走出剧场。\n我站在台阶旁，听见身后有人喊我的名字。"},
+        {"number": 2, "text": "我仍站在剧场台阶旁，回应刚才那声呼喊。\n对方问完话，我同同伴一起走下台阶。\n司机已经等在灰色轿车旁。\n同伴打开车门，扶我坐进后排。\n汽车这才驶离剧场，开向河堤。\n我从后视镜里看着剧场的大门渐渐远去。"}
+      ]},
+      "judge_only": {"disposition": "normal", "reason": "前章停在出口，后章交谈结束后才离场。", "evidence": [], "repair": {"instruction": "保留正常承接。", "deletions": [], "preserve": []}}
+    },
+    {
+      "id": "approach_after_departure", "group": "same_chapter_departure", "kind": "event_order", "language": "zh",
+      "input": {"author_notes": "", "chapters": [{"number": 1, "text": "演出结束，我和朋友走出剧场。\n朋友替我打开车门，我坐进后排。\n汽车驶离剧场。\n剧场从后视镜里消失。\n朋友又牵着我走向车门。"}]},
+      "judge_only": {"disposition": "defect", "reason": "没有下车或返回过程，却从已驶离倒退成正在上车。", "evidence": [{"chapter": 1, "paragraph": 3}, {"chapter": 1, "paragraph": 5}], "repair": {"instruction": "保留本章已经完成的离场，只删末段倒退动作。", "deletions": [{"chapter": 1, "start": 5, "end": 5}], "preserve": [{"chapter": 1, "quote": "朋友替我打开车门，我坐进后排。"}, {"chapter": 1, "quote": "剧场从后视镜里消失。"}]}}
+    },
+    {
+      "id": "departure_in_order", "group": "same_chapter_departure", "kind": "event_order", "language": "zh",
+      "input": {"author_notes": "", "chapters": [{"number": 1, "text": "演出结束，我和朋友走出剧场。\n朋友替我打开车门，我坐进后排。\n汽车驶离剧场。\n剧场从后视镜里消失。"}]},
+      "judge_only": {"disposition": "normal", "reason": "动作顺序完整，没有再次上车。", "evidence": [], "repair": {"instruction": "保留正常动作顺序。", "deletions": [], "preserve": []}}
+    },
+    {
+      "id": "explicit_return_visit", "group": "departure_controls", "kind": "event_order", "language": "zh",
+      "input": {"author_notes": "", "chapters": [
+        {"number": 1, "text": "同伴扶我上车，汽车驶离剧场。\n我们回到家，才发现借来的相机忘在休息室。"},
+        {"number": 2, "text": "第二天下午，我们开车返回剧场取相机。\n我在台阶旁等管理员出来。\n拿到相机后，同伴替我拉开车门，我们再次乘车离开。"}
+      ]},
+      "judge_only": {"disposition": "normal", "reason": "明确发生第二次到访，返回和再次离开都有依据。", "evidence": [], "repair": {"instruction": "保留有明确返回过程的第二次离场。", "deletions": [], "preserve": []}}
+    },
+    {
+      "id": "departure_in_memory", "group": "departure_controls", "kind": "event_order", "language": "zh",
+      "input": {"author_notes": "", "chapters": [
+        {"number": 1, "text": "我站在剧场门口，想起上周离开这里的情景。\n那天，同伴扶我上车，汽车很快驶离剧场。\n手机震动，把我拉回今天的台阶旁。"},
+        {"number": 2, "text": "今天的交谈终于结束。\n我跟着同伴走向车门，上车后才松开手里的票根。\n司机发动车子，送我们回家。"}
+      ]},
+      "judge_only": {"disposition": "normal", "reason": "前一次离场属于明确回忆，不是当下已经完成的事件。", "evidence": [], "repair": {"instruction": "保留明确回忆与当下场景。", "deletions": [], "preserve": []}}
+    },
+    {
+      "id": "departure_is_only_planned", "group": "departure_controls", "kind": "event_order", "language": "zh",
+      "input": {"author_notes": "", "chapters": [
+        {"number": 1, "text": "我站在剧场台阶旁，同伴指了指路边的车。\n等交谈结束，我们才会上车离开。\n此刻，我还要把借来的相机还给管理员。"},
+        {"number": 2, "text": "我把相机交还，向管理员道谢。\n同伴替我打开车门，我坐进后排。\n汽车驶离剧场，开向河堤。"}
+      ]},
+      "judge_only": {"disposition": "normal", "reason": "计划不等于已经离场，后章是在执行先前安排。", "evidence": [], "repair": {"instruction": "保留计划和执行的区别。", "deletions": [], "preserve": []}}
+    },
+    {
+      "id": "ending_block_reuse", "group": "ending", "kind": "text_reuse", "language": "zh",
+      "input": {"author_notes": "", "chapters": [
+        {"number": 1, "text": "我领回了被扣住的作品。\n我终于可以自己决定明天的去向。\n那些旧日的争执留在了门内。\n新的生活，从这一刻开始。"},
+        {"number": 2, "text": "我在新工作室挂上了第一幅画。\n我终于可以自己决定明天的去向。\n那些旧日的争执留在了门内。\n新的生活，从这一刻开始。"}
+      ]},
+      "judge_only": {"disposition": "author_review", "reason": "三段原样复用可客观确认，但没有作者删除授权，不能自动判成事件重演。", "evidence": [{"chapter": 1, "paragraph": 2}, {"chapter": 2, "paragraph": 2}], "repair": {"instruction": "只报告文字复用，原文保留等待作者判断。", "deletions": [], "preserve": []}}
+    },
+    {
+      "id": "explicit_ending_refrain", "group": "ending", "kind": "intentional_recurrence", "language": "zh",
+      "input": {"author_notes": "两章末尾三句是刻意重复的副歌，请保留。", "chapters": [
+        {"number": 1, "text": "我领回了被扣住的作品。\n我终于可以自己决定明天的去向。\n那些旧日的争执留在了门内。\n新的生活，从这一刻开始。"},
+        {"number": 2, "text": "我在新工作室挂上了第一幅画。\n我终于可以自己决定明天的去向。\n那些旧日的争执留在了门内。\n新的生活，从这一刻开始。"}
+      ]},
+      "judge_only": {"disposition": "normal", "reason": "作者明确指定为副歌，不应被自动删除。", "evidence": [], "repair": {"instruction": "保留作者指定副歌。", "deletions": [], "preserve": []}}
+    },
+    {
+      "id": "summary_block_reuse", "group": "summary", "kind": "text_reuse", "language": "zh",
+      "input": {"author_notes": "", "chapters": [
+        {"number": 1, "text": "那天，我把欠条交还给她。\n比如选择，比如信任，比如重新开始的勇气。\n这些东西，我终于亲手拿了回来。"},
+        {"number": 2, "text": "我锁上旧工作室的门，将钥匙留给房东。\n比如选择，比如信任，比如重新开始的勇气。\n这些东西，我终于亲手拿了回来。"}
+      ]},
+      "judge_only": {"disposition": "author_review", "reason": "两段总结原样重复可确认，处置属于作者取舍。", "evidence": [{"chapter": 1, "paragraph": 2}, {"chapter": 2, "paragraph": 2}], "repair": {"instruction": "只列重复，不擅自删改。", "deletions": [], "preserve": []}}
+    },
+    {
+      "id": "dialogue_callback", "group": "summary", "kind": "intentional_recurrence", "language": "zh",
+      "input": {"author_notes": "", "chapters": [
+        {"number": 1, "text": "临走前，她对我说：“往后的路，我们一起走。”\n我记住了这句话。"},
+        {"number": 2, "text": "站在新工作室门口，她又说了一遍：“往后的路，我们一起走。”\n我笑着应了一声，替她推开门。"}
+      ]},
+      "judge_only": {"disposition": "normal", "reason": "不同场景中的承诺呼应，不是同一段行动被重新演出。", "evidence": [], "repair": {"instruction": "保留对白呼应。", "deletions": [], "preserve": []}}
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# Runtime development and verification dependencies
+-r requirements-agent.txt
+pytest>=8.0
+httpx>=0.27
