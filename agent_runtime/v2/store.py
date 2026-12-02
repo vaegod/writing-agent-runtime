@@ -13,6 +13,17 @@ from .primitives import uid, encode, digest, Conflict
 from .revision_repository import RevisionRepository
 from .book_service import BookService
 from .lifecycle import ACTIVE, BUSY, RESUMABLE, TERMINAL, RUNNABLE, validate, validate_progress, change
+from .trace import QUIESCENT, budget_snapshot, build_spans, parallel_summary, trace_job_change
+
+
+_TRACE_FIELDS = ("event_id", "job_id", "stage", "actor", "event_type", "started_at", "ended_at",
+                 "duration_ms", "span_id", "parent_span_id", "payload")
+
+
+def _trace_row(values):
+    row = dict(zip(_TRACE_FIELDS, values))
+    row["payload"] = json.loads(row["payload"])
+    return row
 
 
 class Store:
@@ -32,8 +43,14 @@ class Store:
             CREATE TABLE IF NOT EXISTS operations(id TEXT PRIMARY KEY, data TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS calls(id TEXT PRIMARY KEY, job_id TEXT NOT NULL, data TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT, job_id TEXT NOT NULL, data TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS job_trace_events(
+                event_id INTEGER PRIMARY KEY, job_id TEXT NOT NULL, stage TEXT NOT NULL,
+                actor TEXT NOT NULL, event_type TEXT NOT NULL, started_at REAL NOT NULL,
+                ended_at REAL, duration_ms REAL, span_id TEXT, parent_span_id TEXT, payload_json TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS settings(id TEXT PRIMARY KEY, data TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS events_job ON events(job_id,id);
+            CREATE INDEX IF NOT EXISTS trace_events_job ON job_trace_events(job_id,event_id);
+            CREATE INDEX IF NOT EXISTS trace_spans_job ON job_trace_events(job_id,span_id,ended_at);
             CREATE INDEX IF NOT EXISTS revisions_book ON revisions(book_id);
             CREATE INDEX IF NOT EXISTS jobs_book ON jobs(book_id);
             CREATE INDEX IF NOT EXISTS calls_job ON calls(job_id);
@@ -96,12 +113,17 @@ class Store:
         return self.revisions.hydrate(db,record) if table=="revisions" else record
 
     def put(self, table, key, data, db):
+        prior = None
         if table=="jobs":
             validate(data)
+            prior = db.execute("""SELECT json_extract(data,'$.stage'),json_extract(data,'$.status'),
+                json_extract(data,'$.control'),json_extract(data,'$.budget') FROM jobs WHERE id=?""",(key,)).fetchone()
             self.index_job(db,data)
         if table=="revisions":
             data=self.revisions.pack(db,data)
         db.execute(f"UPDATE {table} SET data=? WHERE id=?", (encode(data), key))
+        if prior is not None:
+            trace_job_change(self, db, key, (*prior[:3], json.loads(prior[3] or "{}")), data)
 
     def all(self, table):
         with self.read() as db:
@@ -128,11 +150,16 @@ class Store:
         from .efficiency import cost_breakdown
         with self.read() as db:
             job = self.get('jobs', job_id, db)
-            rows = db.execute("""SELECT json_extract(data,'$.status'),json_extract(data,'$.role'),
-                json_extract(data,'$.response.usage'),json_extract(data,'$.reserved_cost')
-                FROM calls WHERE job_id=?""", (job_id,))
-            calls = [dict(status=r[0],role=r[1],usage=json.loads(r[2]) if r[2] else {},reserved_cost=r[3]) for r in rows]
+            calls = self._usage_rows(db, job_id)
         return cost_breakdown(calls, job.get('snapshot', {}).get('profiles', {}))
+
+    @staticmethod
+    def _usage_rows(db, job_id):
+        rows = db.execute("""SELECT json_extract(data,'$.status'),json_extract(data,'$.role'),
+            json_extract(data,'$.response.usage'),json_extract(data,'$.reserved_cost')
+            FROM calls WHERE job_id=?""", (job_id,))
+        return [dict(status=row[0], role=row[1], usage=json.loads(row[2]) if row[2] else {},
+                     reserved_cost=row[3]) for row in rows]
 
     def scheduled_jobs(self):
         with self.read() as db:
@@ -152,12 +179,94 @@ class Store:
             db.execute("INSERT OR REPLACE INTO settings VALUES(?,?)", (key, encode(value)))
 
     def event(self, db, job_id, kind, **data):
-        db.execute("INSERT INTO events(job_id,data) VALUES(?,?)", (job_id, encode(dict(kind=kind, time=time.time(), **data))))
+        at = time.time()
+        event_id = db.execute("INSERT INTO events(job_id,data) VALUES(?,?)",
+                              (job_id, encode(dict(kind=kind, time=at, **data)))).lastrowid
+        if kind in {"job_created", "rewrite_started"}:
+            row = db.execute("SELECT stage,status FROM job_index WHERE id=?", (job_id,)).fetchone()
+            if row is not None:
+                stage, status = row
+                self._insert_trace(db, event_id, job_id, stage, "author", kind, at, at, 0.0,
+                                   None, None, {"status": status})
+
+    @staticmethod
+    def _insert_trace(db, event_id, job_id, stage, actor, event_type, started_at, ended_at,
+                      duration_ms, span_id, parent_span_id, payload):
+        db.execute("""INSERT INTO job_trace_events(event_id,job_id,stage,actor,event_type,started_at,
+            ended_at,duration_ms,span_id,parent_span_id,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+            (event_id, job_id, stage, actor, event_type, started_at, ended_at, duration_ms,
+             span_id, parent_span_id, encode(payload)))
+
+    def trace_event(self, job_id, stage, actor, event_type, *, started_at=None, ended_at=None,
+                    duration_ms=None, span_id=None, parent_span_id=None, payload=None, db=None):
+        if db is None:
+            with self.tx() as connection:
+                return self.trace_event(job_id, stage, actor, event_type, started_at=started_at, ended_at=ended_at,
+                    duration_ms=duration_ms, span_id=span_id, parent_span_id=parent_span_id, payload=payload, db=connection)
+        at = time.time()
+        started_at = at if started_at is None else started_at
+        if span_id is None and ended_at is None:
+            ended_at, duration_ms = started_at, 0.0
+        if ended_at is not None and duration_ms is None:
+            duration_ms = round(max(0, ended_at - started_at) * 1000, 3)
+        # Allocate an ID in the existing event stream so older cursors still resume correctly.
+        event_id = db.execute("INSERT INTO events(job_id,data) VALUES(?,?)",
+                              (job_id, encode(dict(kind=event_type, time=at)))).lastrowid
+        self._insert_trace(db, event_id, job_id, stage, actor, event_type, started_at, ended_at,
+                           duration_ms, span_id, parent_span_id, payload or {})
+        return event_id
 
     def events(self, job_id, after=0):
         with self.read() as db:
             return [dict(id=r[0], **json.loads(r[1])) for r in db.execute(
                 "SELECT id,data FROM events WHERE job_id=? AND id>? ORDER BY id LIMIT 300", (job_id, after))]
+
+    def stream_batch(self, job_id, after=0, limit=300):
+        """Read a cursor page and stop state from one SQLite snapshot."""
+        with self.read() as db:
+            db.execute("BEGIN")
+            state = db.execute("SELECT status,stage FROM job_index WHERE id=?", (job_id,)).fetchone()
+            if state is None:
+                raise KeyError(job_id)
+            status, stage = state
+            rows = db.execute("""SELECT e.id,e.data,t.event_id,t.job_id,t.stage,t.actor,t.event_type,
+                 t.started_at,t.ended_at,t.duration_ms,t.span_id,t.parent_span_id,t.payload_json
+                 FROM events e LEFT JOIN job_trace_events t ON t.event_id=e.id
+                 WHERE e.job_id=? AND e.id>? ORDER BY e.id LIMIT ?""", (job_id, after, limit))
+            events = [{**json.loads(row[1]), **(_trace_row(row[2:]) if row[2] is not None else {}), "id": row[0]}
+                      for row in rows]
+            active = status in QUIESCENT and db.execute("""SELECT 1 FROM job_trace_events s
+                WHERE s.job_id=? AND s.span_id IS NOT NULL AND s.ended_at IS NULL AND NOT EXISTS
+                (SELECT 1 FROM job_trace_events f WHERE f.job_id=s.job_id AND f.span_id=s.span_id
+                AND f.ended_at IS NOT NULL) LIMIT 1""", (job_id,)).fetchone() is not None
+        return events, status, stage, active
+
+    def job_trace(self, job_id):
+        from .efficiency import cost_breakdown
+        with self.read() as db:
+            db.execute("BEGIN")
+            job = self.get("jobs", job_id, db)
+            events = [_trace_row(row) for row in db.execute("""SELECT event_id,job_id,stage,actor,event_type,
+                started_at,ended_at,duration_ms,span_id,parent_span_id,payload_json
+                FROM job_trace_events WHERE job_id=? ORDER BY event_id""", (job_id,))]
+            calls = self._usage_rows(db, job_id)
+        known = [row["usage"] for row in calls if row["status"] == "done" and all(
+            type(row["usage"].get(key)) is int and row["usage"][key] >= 0
+            for key in ("prompt_tokens", "completion_tokens", "total_tokens"))]
+        usage = cost_breakdown(calls, job.get("snapshot", {}).get("profiles", {}))
+        usage.update(requests=len(calls), usage_calls=len(known),
+                     input_tokens=sum(row["prompt_tokens"] for row in known),
+                     output_tokens=sum(row["completion_tokens"] for row in known),
+                     total_tokens=sum(row["total_tokens"] for row in known))
+        spans = build_spans(events)
+        arbitration = [row["payload"] for row in events if row["event_type"] == "arbiter_finished"]
+        return dict(job_id=job_id, status=job["status"], stage=job["stage"], clock="unix_seconds",
+                    events=events, spans=spans, parallel=parallel_summary(spans),
+                    tool_calls=[row for row in spans if row["kind"] == "tool"],
+                    usage=usage, budget=budget_snapshot(job.get("budget") or {}),
+                    arbitration=dict(runs=arbitration, **{key:sum(row.get(key, 0) for row in arbitration)
+                        for key in ("dropped_unanchored_count", "dropped_unanchored_evidence_count",
+                                    "conflict_resolution_count", "advisory_count")}))
 
 
     def check(self, book, expected):

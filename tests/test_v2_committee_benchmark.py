@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import openai
 import pytest
 
+from agent_runtime.v2.model_transport import REVIEW_TEMPERATURE
 from evaluation import v3_committee_benchmark as benchmark
 
 
@@ -30,6 +31,62 @@ def read_output(root):
     assert {p.name for p in output.iterdir()} == {"results.json", "comparison_report.md"}
     return json.loads((output / "results.json").read_text(encoding="utf-8")), (
         output / "comparison_report.md").read_text(encoding="utf-8")
+
+
+def test_report_publish_retries_transient_windows_permission_errors(tmp_path, monkeypatch):
+    target = tmp_path / "comparison_report.md"
+    content = "# 完整报告\n\n重试后的 UTF-8 内容。\n"
+    target.write_text("上一个快照\n", encoding="utf-8")
+    real_replace = benchmark.os.replace
+    attempts, delays = [], []
+
+    def replace_after_unlock(source, destination):
+        attempts.append(source)
+        assert source.parent == target.parent and source.suffix == ".tmp"
+        assert source.read_text(encoding="utf-8") == content
+        if len(attempts) <= 2:
+            raise PermissionError(5, "sharing violation")
+        real_replace(source, destination)
+
+    monkeypatch.setattr(benchmark.os, "replace", replace_after_unlock)
+    monkeypatch.setattr(benchmark, "sleep", delays.append)
+    assert benchmark._write_text_safe(target, content) == target
+    assert target.read_text(encoding="utf-8") == content
+    assert len(attempts) == 3 and delays == [0.05, 0.1]
+    assert list(tmp_path.iterdir()) == [target]
+
+
+def test_report_publish_falls_back_after_windows_replace_retries(tmp_path, monkeypatch):
+    target = tmp_path / "results.json"
+    content = '{"状态":"完整","样本":36}\n'
+    target.write_text('{"状态":"上一版"}\n', encoding="utf-8")
+    attempts, delays = [], []
+
+    def locked_replace(source, destination):
+        attempts.append(source)
+        assert destination == target
+        raise PermissionError(5, "replace denied")
+
+    monkeypatch.setattr(benchmark.os, "replace", locked_replace)
+    monkeypatch.setattr(benchmark, "sleep", delays.append)
+    assert benchmark._write_text_safe(target, content) == target
+    assert target.read_text(encoding="utf-8") == content
+    assert len(attempts) == 6 and delays == [0.05, 0.1, 0.2, 0.4, 0.8]
+    assert list(tmp_path.iterdir()) == [target]
+
+    original_open = Path.open
+
+    def deny_target_write(path, mode="r", *args, **kwargs):
+        if path == target and mode == "w":
+            raise PermissionError(5, "write denied")
+        return original_open(path, mode, *args, **kwargs)
+
+    with monkeypatch.context() as local:
+        local.setattr(Path, "open", deny_target_write)
+        checkpoint = benchmark._write_text_safe(target, '{"状态":"保留快照"}\n')
+    assert checkpoint != target and checkpoint.suffix == ".tmp"
+    assert checkpoint.read_text(encoding="utf-8") == '{"状态":"保留快照"}\n'
+    assert target.read_text(encoding="utf-8") == content
 
 
 def test_dry_run_all_drives_72_review_jobs_and_exports_both_reports(bench_root, capsys):
@@ -59,12 +116,14 @@ def test_dry_run_all_drives_72_review_jobs_and_exports_both_reports(bench_root, 
             (summary["input_tokens"] + 2 * summary["output_tokens"]) / 1_000_000)
     differences = report["differences"]
     assert "medical_boundary_problem" in [row["case_id"] for row in differences["v3_recovers"]]
-    assert "remembered_scene_normal" in [row["case_id"] for row in differences["v3_new_false_positives"]]
+    assert len(differences["v3_new_false_positives"]) == 1
     assert "zh-evening_bus-1" in [row["case_id"] for row in differences["v3_misses"]]
     assert report["committee"]["dropped_unanchored_count"] == 1
     assert report["committee"]["conflict_resolutions"] == 1
+    assert report["committee"]["pov_supplement"]["primary_batches"] == 36
+    assert report["committee"]["pov_supplement"]["source_rechecks"] == 0
     assert report["committee"]["roles"]["continuity_critic"]["mean_tool_calls"] == pytest.approx(1 / 36)
-    for section in ("## 总体对照", "## 委员会观测", "## 逐样本差异", "V2 正常但 V3 新增误报"):
+    for section in ("## 总体对照", "## 委员会观测", "## 逐样本差异", "V2 正常但 V3.2 新增误报"):
         assert section in markdown
     assert "离线假响应" in markdown
 
@@ -137,10 +196,21 @@ def test_money_reservation_is_kept_if_provider_omits_token_split():
     assert budget["cost"] == .018 and budget["tokens"] == 10000
 
 
-def test_live_path_requests_share_model_and_temperature_with_offline_provider_double(bench_root, monkeypatch):
+@pytest.mark.parametrize(
+    ("model", "base_url", "sampling", "token_parameter"),
+    [
+        ("configured-review-model", "https://local-mock.invalid/v1",
+         {"temperature": REVIEW_TEMPERATURE}, "max_tokens"),
+        ("gpt-6.2-sol", "https://api.openai.com/v1",
+         {"reasoning_effort": "low", "service_tier": "default"}, "max_completion_tokens"),
+    ],
+)
+def test_live_path_requests_share_model_and_sampling_with_offline_provider_double(
+    bench_root, monkeypatch, model, base_url, sampling, token_parameter,
+):
     (bench_root / ".env").write_text(
-        "OPENAI_COMPATIBLE_API_KEY=test-only-credential\nOPENAI_COMPATIBLE_BASE_URL=https://local-mock.invalid/v1\n"
-        "AGENT_EDITOR_MODEL=configured-review-model\nAGENT_TEMPERATURE=0.9\nAGENT_OFFLINE=false\n", encoding="utf-8")
+        f"OPENAI_COMPATIBLE_API_KEY=test-only-credential\nOPENAI_COMPATIBLE_BASE_URL={base_url}\n"
+        f"AGENT_EDITOR_MODEL={model}\nAGENT_TEMPERATURE=0.9\nAGENT_OFFLINE=false\n", encoding="utf-8")
     for name in ("OPENAI_COMPATIBLE_API_KEY", "OPENAI_COMPATIBLE_BASE_URL", "AGENT_EDITOR_MODEL",
                  "AGENT_TEMPERATURE", "AGENT_OFFLINE"):
         # load_settings sets env entries from .env. Register missing entries
@@ -150,10 +220,11 @@ def test_live_path_requests_share_model_and_temperature_with_offline_provider_do
 
     seen = []
     guard = Lock()
+    expected_base_url = base_url
 
     class Provider:
         def __init__(self, *, api_key, base_url, **kwargs):
-            assert api_key == "test-only-credential" and base_url == "https://local-mock.invalid/v1"
+            assert api_key == "test-only-credential" and base_url == expected_base_url
             self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
 
         def __enter__(self):
@@ -166,8 +237,13 @@ def test_live_path_requests_share_model_and_temperature_with_offline_provider_do
             raw = request["messages"][-1]["content"]
             payload = json.loads(raw)
             assert "judge_only" not in raw and "normal_replacement" not in raw and "expected_problem" not in raw
+            assert request["model"] == model
+            assert {key: request[key] for key in ("temperature", "reasoning_effort", "service_tier")
+                    if key in request} == sampling
+            assert {key for key in ("max_tokens", "max_completion_tokens") if key in request} == {token_parameter}
+            assert request["response_format"] == {"type": "json_object"}
             with guard:
-                seen.append((request["model"], request["temperature"]))
+                seen.append(request["model"])
             if "工具" in payload:
                 value = dict(content='{"findings":[]}', tool_calls=[])
             elif "对话" in payload:
@@ -181,7 +257,8 @@ def test_live_path_requests_share_model_and_temperature_with_offline_provider_do
     monkeypatch.setattr(openai, "OpenAI", Provider)
     _, report = benchmark.run(bench_root, suite="review_repair", dry_run=False, limit=1, prices=(1., 2.))
     assert report["mode"] == "live" and report["paired_valid_variants"] == 1
-    assert set(seen) == {("configured-review-model", benchmark.REVIEW_TEMPERATURE)}
+    assert report["temperature"] == sampling.get("temperature")
+    assert report["reasoning_effort"] == sampling.get("reasoning_effort")
     assert len(seen) == sum(row["requests"] for row in report["results"])
     assert {row["committee"] is not None for row in report["results"]} == {True, False}
     assert not (bench_root / ".agent_v2").exists()

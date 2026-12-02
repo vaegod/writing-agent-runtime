@@ -13,6 +13,7 @@ from .primitives import encode, digest, Conflict
 from .lifecycle import can_model
 from .budget import BudgetLedger
 from .response_contracts import ResponseContracts
+from .trace import current_span_id
 
 SKILLS = ("fanqie-hit-short-story", "fanqie-short-story", "story-fanqie-compliance")
 
@@ -188,6 +189,8 @@ class Gateway(PromptCompiler, ModelTransport):
         job = self.store.get("jobs", job_id)
         profile = job["snapshot"]["profiles"][role]
         output = min(max_output or profile["max_output"], profile["max_output"])
+        parent_span = current_span_id()
+        trace_actor = task if task.endswith("_critic") else role
         messages, manifest, profile = self.compile(job, role, task, payload, output)
         fingerprint = digest(dict(messages=messages, profile=profile, output=output, json_mode=json_mode))
         legacy_fingerprint = None
@@ -260,6 +263,9 @@ class Gateway(PromptCompiler, ModelTransport):
                             input_revision=current.get("revision"),messages=messages,
                             reserved_tokens=reserve, reserved_cost=cost, started=time.time())
                 db.execute("INSERT INTO calls VALUES(?,?,?)", (call_id, job_id, encode(call)))
+                self.store.trace_event(job_id, current["stage"], trace_actor, "model_started",
+                    started_at=call["started"], span_id=call_id, parent_span_id=parent_span, db=db,
+                    payload={"task": task, "model": profile["model"]})
                 if review_session is not None:
                     # Register before commit so a visible pending row always
                     # has an owner. Releasing works even if commit fails.
@@ -300,6 +306,8 @@ class Gateway(PromptCompiler, ModelTransport):
                 with self.store.tx() as db:
                     call.update(status="unknown" if uncertain else "error", retryable=retryable, error=message)
                     self.store.put("calls", call_id, call, db)
+                    self._finish_model_trace(db, job, trace_actor, call, parent_span, time.time(),
+                                             {"outcome": call["status"], "error_type": type(exc).__name__})
                 if retryable and attempt < 2:
                     headers=getattr(getattr(exc,"response",None),"headers",{})
                     delay=(60 if code==429 else 2**attempt)+random.uniform(0,.25)
@@ -333,9 +341,17 @@ class Gateway(PromptCompiler, ModelTransport):
                 self.ledger.settle(current["budget"],reservation,usage)
                 self.store.put("jobs", job_id, current, db)
                 self.store.event(db, job_id, "model_completed", call_id=call_id, usage=usage)
+                self._finish_model_trace(db, job, trace_actor, call, parent_span, call["finished"],
+                    {"outcome": "ok", "usage": {key:usage[key] for key in
+                        ("prompt_tokens", "completion_tokens", "total_tokens") if key in usage}})
             return response
         raise Conflict("网络重试次数已耗尽，请检查供应商后恢复")
 
+    def _finish_model_trace(self, db, job, actor, call, parent, at, payload):
+        end = max(at, call["started"])
+        self.store.trace_event(job["id"], job["stage"], actor, "model_finished", started_at=call["started"],
+            ended_at=end, duration_ms=round((end-call["started"])*1000, 3),
+            span_id=call["id"], parent_span_id=parent, db=db, payload=payload)
 
     def structured(self, job_id, op, task, payload, role="editor"):
         strict=True

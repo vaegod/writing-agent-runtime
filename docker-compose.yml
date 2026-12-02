@@ -1,0 +1,17 @@
+services:
+  workbench:
+    build: .
+    init: true
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - runtime-data:/app/.agent_v2
+      - exports:/app/短篇
+    restart: unless-stopped
+
+volumes:
+  runtime-data:
+  exports:

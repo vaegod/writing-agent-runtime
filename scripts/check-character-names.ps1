@@ -15,9 +15,15 @@ $storyRoot = Join-Path $workspaceRoot $storyDirName
 $topicLedger = Join-Path $workspaceRoot $topicLedgerName
 $searchTargets = @($storyRoot, $topicLedger)
 
-$resolvedExclude = $null
+$excludePrefix = $null
+$pathComparison = [System.StringComparison]::Ordinal
 if (-not [string]::IsNullOrWhiteSpace($ExcludePath)) {
-    $resolvedExclude = (Resolve-Path -LiteralPath $ExcludePath).Path.TrimEnd('\')
+    $separator = [System.IO.Path]::DirectorySeparatorChar
+    $separators = [char[]]@($separator, [System.IO.Path]::AltDirectorySeparatorChar)
+    $excludePrefix = (Resolve-Path -LiteralPath $ExcludePath).Path.TrimEnd($separators) + $separator
+    if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
+        $pathComparison = [System.StringComparison]::OrdinalIgnoreCase
+    }
 }
 
 $hasCollision = $false
@@ -65,10 +71,10 @@ foreach ($name in $expandedNames) {
         }
     }
 
-    if ($null -ne $resolvedExclude) {
+    if ($null -ne $excludePrefix) {
         $hits = @($hits | Where-Object {
             $resolvedHit = [System.IO.Path]::GetFullPath($_)
-            -not $resolvedHit.StartsWith($resolvedExclude + '\', [System.StringComparison]::OrdinalIgnoreCase)
+            -not $resolvedHit.StartsWith($excludePrefix, $pathComparison)
         })
     }
 

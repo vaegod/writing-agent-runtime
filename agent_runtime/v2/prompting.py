@@ -15,13 +15,7 @@ COMMITTEE_SKILLS = {
         ),
     },
     "compliance_critic": {
-        "skills/story-fanqie-compliance/SKILL.md": ("## 分级和处置",),
-        "skills/story-fanqie-compliance/references/fanqie-policy.md": (
-            "## 适用范围", "### 1. 法律法规和政策风险", "### 2. 不当盈利",
-            "### 3. 批量无意义内容", "### 4. 恶意水文", "### 5. 攻击、引战、人肉和网暴",
-            "### 6. 平台漏洞和违规经验", "### 灵异、玄学、规则怪谈", "### 暴力和犯罪",
-            "### 未成年人", "### 现实原型", "## 发布结论边界",
-        ),
+        "skills/story-fanqie-compliance/references/review-rubric.md": ("### 平台硬红线",),
     },
 }
 

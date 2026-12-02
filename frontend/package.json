@@ -1,0 +1,24 @@
+{
+  "name": "story-agent-workbench",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "dependencies": {
+    "vue": "3.5.34"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.17",
+    "@vitejs/plugin-vue": "6.0.7",
+    "typescript": "5.9.3",
+    "vite": "7.3.5",
+    "vue-tsc": "3.2.9"
+  }
+}

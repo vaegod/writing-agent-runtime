@@ -145,7 +145,7 @@ def lines(text):
     return [p.strip() for p in text.splitlines() if p.strip()]
 
 
-def repeated_passages(revision, instruction=''):
+def repeated_passages(revision, instruction='', *, exact_only=False):
     entries = [(c['number'], i + 1, p, re.sub(r'\W', '', p))
                for c in revision['chapters'] for i, p in enumerate(lines(c['text']))
                if len(re.sub(r'\W', '', p)) >= 24]
@@ -169,6 +169,8 @@ def repeated_passages(revision, instruction=''):
                 continue
             exact = normalized == previous
             if not exact:
+                if exact_only:
+                    continue
                 # Cheap character overlap avoids expensive alignment for unrelated paragraphs.
                 a, b = set(normalized), set(previous)
                 if len(a & b) / max(1, len(a | b)) < .75:

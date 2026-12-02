@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, Request, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
@@ -24,6 +24,14 @@ from .lifecycle import BUSY, can_export
 from .story_graph import StoryGraphRepository
 from .offline_check import check_manuscript
 from .batch_edit import BatchEdits
+from .trace import QUIESCENT
+
+
+_EVENT_PAGE_SIZE = 300
+_MAX_EVENT_ID = (1 << 63) - 1
+_EVENT_POLL_SECONDS = 0.25
+_EVENT_HEARTBEAT_SECONDS = 10.0
+_EVENT_DRAIN_SECONDS = 2.0
 
 
 class Brief(BaseModel):
@@ -331,18 +339,52 @@ def create_app(root=None):
     app.router.routes.append(route)
 
     @app.get("/api/v2/jobs/{job_id}/events")
-    async def events(job_id:str,request:Request,after:int=0):
-        store.get("jobs",job_id)
-        after=max(after,int(request.headers.get("last-event-id","0")))
+    async def events(job_id: str, request: Request,
+                     after_id: int = Query(0, ge=0, le=_MAX_EVENT_ID),
+                     after: int = Query(0, ge=0, le=_MAX_EVENT_ID)):
+        header = request.headers.get("last-event-id") or "0"
+        if not header.isascii() or not header.isdecimal() or len(header) > 19 or int(header) > _MAX_EVENT_ID:
+            raise HTTPException(422, "Last-Event-ID 必须是有效的非负事件编号")
+        cursor = max(after_id, after, int(header))
+        initial = await asyncio.to_thread(store.stream_batch, job_id, cursor, _EVENT_PAGE_SIZE)
+        if cursor and not initial[0] and initial[1] in QUIESCENT and not initial[3]:
+            # EventSource treats 204 as a permanent stop for this subscription.
+            return Response(status_code=204)
+
         async def stream():
-            cursor=after
+            current = cursor
+            batch = initial
+            stopped_at = None
+            heartbeat_at = time.monotonic() + _EVENT_HEARTBEAT_SECONDS
             while not await request.is_disconnected():
-                for event in store.events(job_id,cursor):
-                    cursor=event["id"]
-                    yield f"id: {cursor}\ndata: {encode(event)}\n\n"
-                yield ": heartbeat\n\n"
-                await asyncio.sleep(1)
-        return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
+                items, status, stage, open_spans = batch
+                for event in items:
+                    current = event["id"]
+                    yield f"id: {current}\ndata: {encode(event)}\n\n"
+                now = time.monotonic()
+                if status in QUIESCENT:
+                    stopped_at = now if stopped_at is None else stopped_at
+                    if len(items) < _EVENT_PAGE_SIZE and (not open_spans or now - stopped_at >= _EVENT_DRAIN_SECONDS):
+                        # A compatible point event also covers jobs created before tracing was installed.
+                        yield f"data: {encode(dict(kind='stream_closed', status=status, stage=stage, job_id=job_id))}\n\n"
+                        return
+                else:
+                    stopped_at = None
+                if now >= heartbeat_at:
+                    yield ": heartbeat\n\n"
+                    heartbeat_at = now + _EVENT_HEARTBEAT_SECONDS
+                if len(items) < _EVENT_PAGE_SIZE:
+                    await asyncio.sleep(_EVENT_POLL_SECONDS)
+                try:
+                    batch = await asyncio.to_thread(store.stream_batch, job_id, current, _EVENT_PAGE_SIZE)
+                except KeyError:
+                    return
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.get("/api/v2/jobs/{job_id}/trace")
+    def job_trace(job_id: str):
+        return store.job_trace(job_id)
 
     @app.get("/api/v2/jobs/{job_id}/calls")
     def calls(job_id:str):
@@ -589,8 +631,24 @@ def create_app(root=None):
     def readonly(path:str):
         raise HTTPException(410,"旧执行器已停用，请在 V2 作品页继续")
 
-    static=Path(__file__).parents[1]/"static"/"v2"
-    app.mount("/",StaticFiles(directory=static,html=True),name="workbench-v2")
+    static = Path(__file__).resolve().parents[1] / "static" / "v2"
+    dist = settings.workspace_root / "frontend" / "dist"
+
+    @app.api_route("/legacy", methods=["GET", "HEAD"], include_in_schema=False)
+    def legacy_home(request: Request):
+        return RedirectResponse(request.url_for("workbench-v2-legacy", path=""))
+
+    app.mount("/legacy", StaticFiles(directory=static, html=True), name="workbench-v2-legacy")
+    if (dist / "index.html").is_file():
+        # The original HTML uses absolute asset URLs even under /legacy.
+        def legacy_asset(request: Request):
+            return FileResponse(static / Path(request.url.path).name)
+
+        for asset in ("workbench.js", "workbench.css", "free-check.js", "favicon.svg"):
+            app.add_api_route(f"/{asset}", legacy_asset, methods=["GET", "HEAD"], include_in_schema=False)
+        app.mount("/", StaticFiles(directory=dist, html=True), name="workbench-v3")
+    else:
+        app.mount("/", StaticFiles(directory=static, html=True), name="workbench-v2")
     return app
 
 

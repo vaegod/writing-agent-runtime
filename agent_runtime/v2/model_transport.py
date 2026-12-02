@@ -1,11 +1,23 @@
 from __future__ import annotations
 import os
 import re
+from urllib.parse import urlsplit
 from .primitives import Conflict, encode
 from .model_format import tokens, message_tokens, reasoning_allowance, structured_loop
 from .request_stream import bounded_stream
 SKILLS = ("fanqie-hit-short-story", "fanqie-short-story", "story-fanqie-compliance")
 REVIEW_TEMPERATURE = 0.2
+
+
+def chat_sampling_options(profile, task):
+    if profile["model"] == "gpt-6.2-sol" and urlsplit(profile["base_url"]).hostname == "api.openai.com":
+        return {"reasoning_effort": "low", "service_tier": "default"}
+    review_task = task.endswith("_critic") or task in {
+        "extract", "review", "compliance", "pov_review", "scene_select", "repair_check",
+        "manuscript_audit", "issue_adjudicate", "history_adjudicate", "dependency_review",
+        "verification_adjudicate",
+    }
+    return {"temperature": REVIEW_TEMPERATURE if review_task else 0.6}
 
 
 class ModelTransport:
@@ -19,8 +31,10 @@ class ModelTransport:
         if not key:
             raise ValueError("模型密钥环境变量未配置")
         client = OpenAI(api_key=key, base_url=profile["base_url"], max_retries=0, timeout=max(self.settings.request_timeout,240))
-        args = dict(model=profile["model"], messages=messages, max_tokens=output,
-                    temperature=REVIEW_TEMPERATURE if task.endswith("_critic") or task in {"extract", "review", "compliance","pov_review","scene_select","repair_check","manuscript_audit","issue_adjudicate","history_adjudicate","dependency_review","verification_adjudicate"} else 0.6)
+        sampling = chat_sampling_options(profile, task)
+        token_limit = "max_completion_tokens" if "reasoning_effort" in sampling else "max_tokens"
+        args = dict(model=profile["model"], messages=messages, **sampling)
+        args[token_limit] = output
         if json_mode:
             args["response_format"] = {"type":"json_object"}
         if "siliconflow" in profile["base_url"]:
