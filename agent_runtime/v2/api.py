@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, Request, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
@@ -631,8 +631,24 @@ def create_app(root=None):
     def readonly(path:str):
         raise HTTPException(410,"旧执行器已停用，请在 V2 作品页继续")
 
-    static=Path(__file__).parents[1]/"static"/"v2"
-    app.mount("/",StaticFiles(directory=static,html=True),name="workbench-v2")
+    static = Path(__file__).resolve().parents[1] / "static" / "v2"
+    dist = settings.workspace_root / "frontend" / "dist"
+
+    @app.api_route("/legacy", methods=["GET", "HEAD"], include_in_schema=False)
+    def legacy_home(request: Request):
+        return RedirectResponse(request.url_for("workbench-v2-legacy", path=""))
+
+    app.mount("/legacy", StaticFiles(directory=static, html=True), name="workbench-v2-legacy")
+    if (dist / "index.html").is_file():
+        # The original HTML uses absolute asset URLs even under /legacy.
+        def legacy_asset(request: Request):
+            return FileResponse(static / Path(request.url.path).name)
+
+        for asset in ("workbench.js", "workbench.css", "free-check.js", "favicon.svg"):
+            app.add_api_route(f"/{asset}", legacy_asset, methods=["GET", "HEAD"], include_in_schema=False)
+        app.mount("/", StaticFiles(directory=dist, html=True), name="workbench-v3")
+    else:
+        app.mount("/", StaticFiles(directory=static, html=True), name="workbench-v2")
     return app
 
 
