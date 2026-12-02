@@ -5,6 +5,7 @@ from .primitives import Conflict, encode
 from .model_format import tokens, message_tokens, reasoning_allowance, structured_loop
 from .request_stream import bounded_stream
 SKILLS = ("fanqie-hit-short-story", "fanqie-short-story", "story-fanqie-compliance")
+REVIEW_TEMPERATURE = 0.2
 
 
 class ModelTransport:
@@ -19,7 +20,7 @@ class ModelTransport:
             raise ValueError("模型密钥环境变量未配置")
         client = OpenAI(api_key=key, base_url=profile["base_url"], max_retries=0, timeout=max(self.settings.request_timeout,240))
         args = dict(model=profile["model"], messages=messages, max_tokens=output,
-                    temperature=0.2 if task.endswith("_critic") or task in {"extract", "review", "compliance","pov_review","scene_select","repair_check","manuscript_audit","issue_adjudicate","history_adjudicate","dependency_review","verification_adjudicate"} else 0.6)
+                    temperature=REVIEW_TEMPERATURE if task.endswith("_critic") or task in {"extract", "review", "compliance","pov_review","scene_select","repair_check","manuscript_audit","issue_adjudicate","history_adjudicate","dependency_review","verification_adjudicate"} else 0.6)
         if json_mode:
             args["response_format"] = {"type":"json_object"}
         if "siliconflow" in profile["base_url"]:

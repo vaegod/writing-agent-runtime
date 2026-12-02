@@ -1,5 +1,13 @@
 # V2 评测入口
 
+## V3 审稿 A/B 基准
+
+`python -m evaluation.v3_committee_benchmark --suite all --dry-run` 在独立的临时 SQLite 库中运行 36 个变体的两臂对照。生成的 `results.json` 与 `comparison_report.md` 位于 `evaluation/v3_runs/<UTC 时间戳>/`。
+
+`--live` 使用 `.env` 中配置的审稿模型，两臂共用模型和审稿温度。 `--limit 2` 选取首对的正常稿、问题稿各一份。 `--max-budget` 指两臂累计人民币估算预算，默认 5 元，费用未知时保留已有预留。使用其他供应商或缺少项目单价时，通过 `--input-price` 和 `--output-price` 指定每百万 Token 的人民币单价。
+
+缺陷召回要求类别匹配且引文与金标证据重叠。正常稿误报仅统计有原文锚点的因果、重复和视角告警。两组都返回有效结果的样本进入差异台账。离线假响应只验证流程和计算口径。
+
 ## 离线复跑
 
 - 全量行为测试：`python -m pytest tests -q -p no:cacheprovider`。
