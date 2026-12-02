@@ -2,9 +2,10 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 from collections import Counter
+from time import perf_counter
 from ..primitives import Conflict, digest
 from ..lifecycle import change
-from ..quality import repeated_passages, coverage_report, verification_report, anchored_quote, impact_report, automatic_issue,canonical_review,evidence_span,grounded_pov,source_candidates,normalize_issue,pov_regressions
+from ..quality import repeated_passages, coverage_report, verification_report, anchored_quote, impact_report, automatic_issue,canonical_review,evidence_span,grounded_pov,source_candidates,source_choices,normalize_issue,pov_regressions
 from ..repetition import deliberate_repeat
 from ..departure import departure_issues
 from ..control import length_report, event_replays, pov_leads, source_cues, conflicting_event_evidence
@@ -58,6 +59,22 @@ def source_quote_examples(revision, numbers):
         number = segment.pop('source_paragraph')
         segment['source_quote'] = paragraphs(chapter['text'])[number - 1]
     return rows
+
+
+def _committee_source_contract(revision, numbers):
+    options = [dict(key=key, chapter=row["chapter"], source=row["source"], paragraph=row["paragraph"])
+               for key, row in source_choices(revision).items() if row["chapter"] in numbers]
+    examples = chapter_check_examples(revision, sorted(numbers))
+    for row in examples:
+        segment = row["segments"][0]
+        segment.pop("source_paragraph")
+        choice = next((item for item in options if item["chapter"] == row["chapter"]), None)
+        if choice is None:
+            row["pov"] = "uncertain"
+            segment["source"] = "missing"
+        else:
+            segment.update(source=choice["source"], source_key=choice["key"])
+    return options, examples
 
 
 class ReviewStage:
@@ -122,8 +139,8 @@ class ReviewStage:
                 "reason":"实际问题", "suggestion":"最小修订建议", "certainty":"clear/uncertain", "protected":False}]})
         payload['任务'] += ' 正文中的章、段编号是唯一发生位置；其他字段的索引或引文副本不算第二次事件。同一位置不能与自身比较为重复。确认缺席、结果概括与角色说法不是事件重演。未交代取物、转信、到场的每一步不等于事实不可能发生。'
         task = "compliance" if job["kind"] == "compliance" else "review"
-        similarity = repeated_passages(revision, job['instruction']) if task == "review" else []
-        if task=='review':similarity+=event_replays(revision)
+        similarity = repeated_passages(revision, job['instruction'], exact_only=use_committee) if task == "review" else []
+        if task=='review' and not use_committee:similarity+=event_replays(revision)
         source_leads=pov_leads(revision,book) if task=='review' else []
         length=length_report(revision,book,job.get('chapter_scope')) if task=='review' else None
         verification_targets = job.get("verification_targets", []) if task == "review" else []
@@ -205,7 +222,7 @@ class ReviewStage:
             fan_in_op = op + ":fan-in"
             saved = self.store.operation(fan_in_op)
             if saved is None:
-                result = run_review_committee(self.gateway, job, book, revision, op, anchored)
+                result = run_review_committee(self.gateway, job, book, revision, op, anchored, story_context=payload)
                 metadata = result["committee"]
                 if not metadata["complete"]:
                     with self.store.tx() as db:
@@ -246,6 +263,8 @@ class ReviewStage:
         if task=='review' and workflow_review.enabled(job) and job.get('workflow_continuations'):
             data.setdefault('issues',[]).extend(workflow_review.metadata_findings(self,job,book,revision,op))
         if task=='review':
+            pov_started = perf_counter() if use_committee else None
+            primary_batches = source_rechecks = 0
             perspective_issues=[];perspective_checks=[];dismissed=set()
             pov_chapters={i['chapter'] for i in source_leads if type(i.get('chapter')) is int}
             pov_chapters.update(t['chapter'] for t in verification_targets if t.get('category') in {'视角','称谓'})
@@ -277,7 +296,13 @@ class ReviewStage:
                 batch = needed[offset:offset + 3]
                 numbers = {c['chapter'] for c in batch}
                 label = '-'.join(str(c['chapter']) for c in batch)
-                pov = self.gateway.structured(job['id'], op + ':perspective-batch:' + label, 'pov_review', dict(
+                anchor_instruction = 'quote_paragraph与source_paragraph只写当前正文段落id，不抄段落全文。'
+                if use_committee:
+                    anchor_instruction = ('quote_paragraph 填 segment 范围内的当前正文段号。'
+                                          '来源用本章来源选项中的 source_key，类别须与 source 一致，不填 source_paragraph。'
+                                          '来源键仅是候选线索，仍须核验整个范围是否可知。'
+                                          '没有可靠来源时用 missing 并返回 issue 或 uncertain。')
+                pov_payload = dict(
                     作者要求=book['brief'], 本次作者要求=job['instruction'],
                     人物设定=book['plan'].get('characters', []), 叙述者=book['plan'].get('narrator_name'),
                     稿件版本=revision['id'], 正文=batch,
@@ -286,13 +311,22 @@ class ReviewStage:
                     程序未通过原因=[r for r in baseline if r['chapter'] in numbers and r.get('diagnostics')],
                     前章承接=[dict(chapter=n, text=revision['chapters'][n-2]['text'][-700:] if n>1 else '') for n in sorted(numbers)],
                     需核对的来源线索=[i for i in source_leads if i['chapter'] in numbers],
-                    任务='只核对给出的各章视角与称谓，不改写。必须逐章返回完整segments，quote_paragraph与source_paragraph只写当前正文段落id，不抄段落全文。第一人称描写同一亲历场景的他人动作、说话、当庭听到判决，以及明确回忆，都不是越界；不能仅因章首没有我就判错。只有正文明确不在场或不可知的内心才报告问题，不替作者补造来源。给出当前章节逐字引文，理由不超过80字。',
+                    任务=('只核对给出的各章视角与称谓，不改写。必须逐章返回完整segments，' + anchor_instruction +
+                        '第一人称描写同一亲历场景的他人动作、说话、当庭听到判决，以及明确回忆，都不是越界；不能仅因章首没有我就判错。只有正文明确不在场或不可知的内心才报告问题，不替作者补造来源。给出当前章节逐字引文，理由不超过80字。'),
                     JSON_CONTRACT=dict(issues=[dict(chapter=batch[0]['chapter'], paragraph=1, quote_paragraph=1, quote='错误场景逐字原文',
                         category='视角/称谓', defect_type='pov_leak/identity_name', reason='明确不可知的依据',
                         suggestion='最小修正任务', certainty='clear/uncertain', protected=False, scope='paragraph',
                         related_evidence=[dict(chapter=batch[0]['chapter'], paragraph=1, quote='不在场证据原文')])],
                         chapter_checks=(source_quote_examples if workflow_review.enabled(job) else chapter_check_examples)(revision,[c['chapter'] for c in batch]),
-                        lead_decisions=[dict(lead_id='来源线索id', status='issue/dismissed/uncertain', quote='本章来源原文', reason='依据')])), role='editor')
+                        lead_decisions=[dict(lead_id='来源线索id', status='issue/dismissed/uncertain', quote='本章来源原文', reason='依据')]))
+                if use_committee:
+                    options, examples = _committee_source_contract(revision, numbers)
+                    pov_payload.pop("来源段落候选")
+                    pov_payload["来源选项"] = options
+                    pov_payload["JSON_CONTRACT"]["chapter_checks"] = examples
+                primary_batches += 1
+                pov = self.gateway.structured(job['id'], op + ':perspective-batch:' + label,
+                                              'pov_review', pov_payload, role='editor')
                 pov=canonical_review(revision,pov)
                 checked = coverage_report(revision, pov, [], require_segments=True,
                     first_person=book['brief'].get('pov', '第一人称') in {'第一人称', 'first_person'})
@@ -301,6 +335,7 @@ class ReviewStage:
                 if invalid_sources:
                     # One bounded model recheck of invalid references. Never invent a
                     # source number or rewrite prose to satisfy a formatting check.
+                    source_rechecks += 1
                     retry_batch = [c for c in batch if c['chapter'] in invalid_sources]
                     retry = self.coverage_retry_call(job, op + ':coverage-retry:' + label, dict(
                         作者要求=book['brief'], 稿件版本=revision['id'], 正文=retry_batch,
@@ -336,6 +371,9 @@ class ReviewStage:
             checked_numbers={r.get('chapter') for r in perspective_checks}
             data['chapter_checks']=perspective_checks + [
                 r for r in (data.get('chapter_checks') or []) if isinstance(r,dict) and r.get('chapter') not in checked_numbers]
+            if committee is not None:
+                committee["pov_supplement"] = dict(primary_batches=primary_batches, source_rechecks=source_rechecks,
+                                                   elapsed_ms=round((perf_counter() - pov_started) * 1000, 2))
         issues = []
         for raw in data.get("issues",[]):
             if not isinstance(raw,dict):

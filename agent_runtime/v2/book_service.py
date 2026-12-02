@@ -246,6 +246,7 @@ class BookService:
             if job_ids:
                 placeholders = ",".join("?" for _ in job_ids)
                 db.execute(f"DELETE FROM calls WHERE job_id IN ({placeholders})", job_ids)
+                db.execute(f"DELETE FROM job_trace_events WHERE job_id IN ({placeholders})", job_ids)
                 db.execute(f"DELETE FROM events WHERE job_id IN ({placeholders})", job_ids)
                 db.execute(f"DELETE FROM jobs WHERE id IN ({placeholders})", job_ids)
                 db.execute(f"DELETE FROM job_index WHERE id IN ({placeholders})",job_ids)

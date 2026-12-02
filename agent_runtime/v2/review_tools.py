@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from copy import deepcopy
 from functools import wraps
+from inspect import signature
+import json
 from threading import Lock
 from typing import Annotated, Callable, ParamSpec, TypeVar
 
@@ -18,7 +20,8 @@ from .departure import departure_conflicts
 from .primitives import digest
 from .repetition import adjacent_copies
 from .store import Store
-from .story_graph import project, view
+from .story_graph import project, projection_key, view
+from .trace import trace_span
 
 
 PositiveInt = Annotated[int, Field(ge=1)]
@@ -146,9 +149,29 @@ def _paragraph_offsets(text: str) -> list[tuple[int, int]]:
     return offsets
 
 
+def _tool_result_summary(name, result):
+    if not result.get("ok"):
+        return {"ok": False, "error": result.get("error")}
+    if name == "get_chapter_excerpt":
+        offset = result["start_offset"]
+        return dict(ok=True, chapter=result["chapter"], truncated=result["truncated"],
+                    characters=len(result["excerpt"]), sources=[
+            dict(chapter=result["chapter"], paragraph=row["paragraph"],
+                 quote=result["excerpt"][row["start"] - offset:row["visible_end"] - offset][:160])
+            for row in result["anchors"][:8]
+        ])
+    if name == "query_story_graph":
+        return dict(ok=True, person_found=result["person_found"], entities=len(result["entities"]),
+                    states=len(result["current_states"]), relations=len(result["relations"]), sources=[
+            dict(chapter=row["chapter"], paragraph=row["paragraph"], quote=row["quote"][:160])
+            for row in result["evidence"][:8]
+        ])
+    return dict(ok=True, findings_count=len(result["findings"]))
+
+
 def create_review_tools(
     store: Store, book_id: str, *, max_tool_calls: int = 3, author_instruction: str = "",
-    expected_revision: str | None = None,
+    expected_revision: str | None = None, trace_job_id: str | None = None,
 ) -> list[BaseTool]:
     """Bind V2 read-only tools to the current candidate or accepted revision."""
     budget = _ToolBudget(max_tool_calls)
@@ -161,15 +184,41 @@ def create_review_tools(
         if expected_revision is not None and revision_id != expected_revision:
             raise ValueError("the review manuscript revision has changed")
         revision = store.get("revisions", revision_id, db)
+        if trace_job_id is not None and store.get("jobs", trace_job_id, db)["book_id"] != book_id:
+            raise ValueError("the trace job must belong to the tool manuscript")
+        plan = book.get("plan") or {}
+        cached = (db.execute("SELECT data FROM story_graphs WHERE id=?",
+                             (projection_key(revision, plan, book["brief"]),)).fetchone()
+                  if "hash" in revision and "facts" in revision else None)
     chapters_by_number = {chapter["number"]: chapter for chapter in revision["chapters"]}
     last_chapter = max(chapters_by_number, default=0)
     # StoryGraphRepository.query populates a persistent cache on a miss. Use
     # the same pure projection with this run's local snapshot instead.
-    graph = project(revision, book.get("plan") or {}, book["brief"])
+    graph = json.loads(cached[0]) if cached else project(revision, plan, book["brief"])
     instruction = "\n".join(filter(None, (book["brief"].get("constraints", ""), author_instruction)))
 
+    def instrument(func):
+        limited = budget.wrap(func)
+        if trace_job_id is None:
+            return limited
+        parameters = signature(func)
+
+        @wraps(func)
+        def traced(*args, **kwargs):
+            binding = parameters.bind(*args, **kwargs)
+            binding.apply_defaults()
+            name = func.__name__
+            with trace_span(store, trace_job_id, "review", "continuity_critic", "tool",
+                            tool_name=name, arguments=dict(binding.arguments)) as span:
+                result = limited(*args, **kwargs)
+                span["result"] = _tool_result_summary(name, result)
+                if not result.get("ok"):
+                    span["outcome"] = "blocked"
+                return result
+        return traced
+
     @tool(args_schema=StoryGraphArgs)
-    @budget.wrap
+    @instrument
     def query_story_graph(person_name: str, start_chapter: int = 1,
                           end_chapter: int | None = None, hops: int = 1) -> dict:
         """查询人物在截止章的关系和状态。历史与证据限制在所选章节范围内。"""
@@ -179,7 +228,7 @@ def create_review_tools(
         return deepcopy(_graph_for_person(graph, person_name, start_chapter, last, hops))
 
     @tool(args_schema=ChapterExcerptArgs)
-    @budget.wrap
+    @instrument
     def get_chapter_excerpt(chapter: int, start_paragraph: int = 1,
                             end_paragraph: int | None = None, max_chars: int = 2000) -> dict:
         """按非空段落编号读取原文。锚点使用章内从零开始、左闭右开的字符偏移。"""
@@ -210,7 +259,7 @@ def create_review_tools(
         }
 
     @tool(args_schema=MechanicalGuardsArgs)
-    @budget.wrap
+    @instrument
     def run_mechanical_guards(chapters: list[int]) -> dict:
         """定位指定章节的相邻重复和离场顺序异常，保留跨章离场证据。"""
         requested = set(chapters)

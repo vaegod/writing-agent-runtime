@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from dataclasses import replace
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
 import math
+import os
 from pathlib import Path
 from statistics import mean, median
-from tempfile import TemporaryDirectory
-from time import perf_counter
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+from time import perf_counter, sleep
 from urllib.parse import urlparse
 
 from langgraph.checkpoint.sqlite import SqliteSaver
@@ -24,10 +25,10 @@ from agent_runtime.v2.editorial_evaluation import read_cases
 from agent_runtime.v2.efficiency import cost_breakdown
 from agent_runtime.v2.engine import Engine
 from agent_runtime.v2.gateway import Gateway, snapshot
-from agent_runtime.v2.model_transport import REVIEW_TEMPERATURE
+from agent_runtime.v2.model_transport import chat_sampling_options
 from agent_runtime.v2.primitives import encode
 from agent_runtime.v2.quality import evidence_span, normalize_issue
-from agent_runtime.v2.review_committee import ROLES
+from agent_runtime.v2.review_committee import COMMITTEE_VERSION, ROLES
 from agent_runtime.v2.review_repair_evaluation import call_records, chinese_cases
 from agent_runtime.v2.runtime_helpers import paragraphs
 from agent_runtime.v2.store import Store
@@ -157,7 +158,7 @@ def _fake_transport(case, mode):
             data = dict(findings=[dict(ref(primary), critic_role=task, category="pacing", severity="high",
                 issue_summary="冲突裁决回归", evidence_refs=[], suggested_action="delete"),
                 dict(critic_role=task, category="pacing", severity="low",
-                chapter=1, paragraph_anchor=999, quote="模拟无效引文", issue_summary="锚点过滤回归",
+                chapter=1, paragraph_anchor=999, quote="用于离线验收的无效原文引文", issue_summary="锚点过滤回归",
                 evidence_refs=[], suggested_action="manual_review")])
         elif task in {"editorial_critic", "compliance_critic"}:
             data = dict(findings=[])
@@ -306,11 +307,19 @@ def summarize_committee(rows):
     by_role = {}
     for role in ROLES:
         stats = [record["roles"][role] for record in committees if role in record["roles"]]
+        times = sorted(row["elapsed_ms"] / 1000 for row in stats)
         by_role[role] = dict(samples=len(stats), findings=sum(row["findings_count"] for row in stats),
             input_tokens=_reported_total(stats, "input_tokens"), output_tokens=_reported_total(stats, "output_tokens"),
             usage_calls=sum(row["usage_calls"] for row in stats), ledger_calls=sum(row["ledger_calls"] for row in stats),
-            mean_tool_calls=_ratio(sum(row["tool_calls"] for row in stats), len(stats)))
-    return dict(roles=by_role, dropped_unanchored_count=sum(row["dropped_unanchored_count"] for row in committees),
+            mean_tool_calls=_ratio(sum(row["tool_calls"] for row in stats), len(stats)),
+            mean_seconds=mean(times) if times else None, p50_seconds=median(times) if times else None,
+            p95_seconds=times[math.ceil(.95 * len(times)) - 1] if times else None)
+    supplements = [row["pov_supplement"] for row in committees if "pov_supplement" in row]
+    pov = dict(samples=len(supplements), primary_batches=sum(row["primary_batches"] for row in supplements),
+               source_rechecks=sum(row["source_rechecks"] for row in supplements),
+               mean_seconds=mean(row["elapsed_ms"] for row in supplements) / 1000 if supplements else None)
+    return dict(roles=by_role, pov_supplement=pov,
+                dropped_unanchored_count=sum(row["dropped_unanchored_count"] for row in committees),
                 conflict_resolutions=sum(len(row["conflict_resolutions"]) for row in committees))
 
 
@@ -343,16 +352,18 @@ def _display(value, fmt="{}"):
 
 def _markdown(report):
     a, b = (report["summary"][mode] for mode in MODES)
-    lines = ["# V2 Single 与 V3 Committee 审稿对照", "",
+    sampling = (f"推理档位 {report['reasoning_effort']}" if report.get("reasoning_effort")
+                else f"审稿温度 {report['temperature']}")
+    lines = [f"# V2 Single 与 {COMMITTEE_VERSION} Committee 审稿对照", "",
         f"模式为 **{report['mode']}**，评测集为 **{report['suite']}**，状态为 **{report['status']}**。",
         f"计划 {report['selected_variants']} 个变体，两臂均有效的配对变体 {report['paired_valid_variants']} 个。",
-        f"两臂模型为 {report['model']}，审稿温度 {report['temperature']}。",
+        f"两臂模型为 {report['model']}，{sampling}。",
         f"累计估算预算 {report['max_budget_rmb']:.6f} 元，已计入预算 {report['budget_used_rmb']:.6f} 元。"]
     if report["mode"] == "dry-run":
         lines.append("离线假响应的命中、用量和耗时仅用于验证统计及流程。")
     if report["stop_reason"]:
         lines.append(f"运行因 {report['stop_reason']} 停止，已完成结果保留。")
-    lines.extend(["", "## 总体对照", "", "| 指标 | V2 Single | V3 Committee |", "| --- | ---: | ---: |"])
+    lines.extend(["", "## 总体对照", "", f"| 指标 | V2 Single | {COMMITTEE_VERSION} Committee |", "| --- | ---: | ---: |"])
     metrics = [
         ("尝试样本", "attempted", "{}"), ("有效响应率", "valid_response_rate", "{:.1%}"),
         ("缺陷召回率", "defect_recall", "{:.1%}"), ("正常稿误报率", "clean_false_positive_rate", "{:.1%}"),
@@ -370,18 +381,26 @@ def _markdown(report):
         "缺陷命中要求类别匹配且主引文或证据与金标在同一章段重叠。误报只统计有原文锚点的视角、因果和重复告警。",
         "锚点率以主审原始正文意见为分母，委员会计入仲裁前各角色报出的意见。耗时覆盖已尝试样本的运行阶段，P95 取最近秩。Token 和费用汇总已报告用量。",
         "两臂均运行只读审稿任务及 V2 视角补核。语料提供片段与部分设定，整稿验收和实际改稿不在评分范围内。",
-        "", "## 委员会观测", "", "| 角色 | 检出 | 输入 Token | 输出 Token | 用量记录 | 平均工具调用 |",
-        "| --- | ---: | ---: | ---: | ---: | ---: |"])
+        "", "## 委员会观测", "",
+        "| 角色 | 检出 | 输入 Token | 输出 Token | 用量记录 | 平均工具调用 | Mean 秒 | P50 秒 | P95 秒 |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"])
     for role, row in report["committee"]["roles"].items():
         lines.append(f"| {role} | {row['findings']} | {_display(row['input_tokens'])} | "
                      f"{_display(row['output_tokens'])} | {row['usage_calls']} / {row['ledger_calls']} | "
-                     f"{_display(row['mean_tool_calls'], '{:.2f}')} |")
+                     f"{_display(row['mean_tool_calls'], '{:.2f}')} | "
+                     f"{_display(row['mean_seconds'], '{:.3f}')} | {_display(row['p50_seconds'], '{:.3f}')} | "
+                     f"{_display(row['p95_seconds'], '{:.3f}')} |")
     committee = report["committee"]
+    pov = committee["pov_supplement"]
+    if pov["samples"]:
+        lines.extend(["", f"视角补核共 **{pov['primary_batches']}** 个首轮批次、"
+                      f"**{pov['source_rechecks']}** 次来源复核，阶段平均 **{pov['mean_seconds']:.3f} 秒**。"])
     lines.extend(["", f"幻觉锚点过滤 **{committee['dropped_unanchored_count']}** 条，"
                   f"跨角色冲突裁决 **{committee['conflict_resolutions']}** 次。", "", "## 逐样本差异"])
     for key, label in (
-        ("v3_recovers", "V2 漏检但 V3 检出"), ("v3_new_false_positives", "V2 正常但 V3 新增误报"),
-        ("v3_misses", "V2 检出但 V3 漏检"),
+        ("v3_recovers", f"V2 漏检但 {COMMITTEE_VERSION} 检出"),
+        ("v3_new_false_positives", f"V2 正常但 {COMMITTEE_VERSION} 新增误报"),
+        ("v3_misses", f"V2 检出但 {COMMITTEE_VERSION} 漏检"),
     ):
         rows = report["differences"][key]
         lines.extend(["", f"### {label}（{len(rows)}）", ""])
@@ -393,17 +412,46 @@ def _markdown(report):
     return "\n".join(lines) + "\n"
 
 
+def _write_text_safe(target: Path, content: str) -> Path:
+    """Publish a complete report, retaining the snapshot if the target is locked."""
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent,
+                            prefix=target.name + ".", suffix=".tmp", delete=False) as handle:
+        temporary = Path(handle.name)
+        handle.write(content)
+        handle.flush()
+
+    for delay in (0.05, 0.1, 0.2, 0.4, 0.8, None):
+        try:
+            os.replace(temporary, target)
+            return target
+        except PermissionError:
+            if delay is None:
+                break
+            sleep(delay)
+
+    try:
+        with target.open("w", encoding="utf-8") as handle:
+            handle.write(content)
+            handle.flush()
+    except PermissionError:
+        # A lock denying both rename and write must leave a readable checkpoint.
+        return temporary
+    with suppress(OSError):
+        temporary.unlink(missing_ok=True)
+    return target
+
+
 def _save(output, report):
     rows = report["results"]
     report["summary"] = {mode: summarize([row for row in rows if row["mode"] == mode]) for mode in MODES}
     report["committee"] = summarize_committee(rows)
     report["paired_valid_variants"], report["differences"] = compare_cases(rows)
     report["budget_used_rmb"] = math.fsum(row["budget_used_rmb"] for row in rows)
-    for name, text in (("results.json", json.dumps(report, ensure_ascii=False, indent=2) + "\n"),
-                       ("comparison_report.md", _markdown(report))):
-        temp = output / (name + ".tmp")
-        temp.write_text(text, encoding="utf-8")
-        temp.replace(output / name)
+    return {
+        name: _write_text_safe(output / name, text)
+        for name, text in (("results.json", json.dumps(report, ensure_ascii=False, indent=2) + "\n"),
+                           ("comparison_report.md", _markdown(report)))
+    }
 
 
 def _profile(gateway, settings, dry_run, prices):
@@ -440,13 +488,17 @@ def run(root, *, suite, dry_run, limit=None, max_budget=DEFAULT_MAX_BUDGET, pric
             saver = cleanup.enter_context(SqliteSaver.from_conn_string(str(store.folder / "checkpoints.sqlite3")))
             arms[mode] = (gateway, Engine(store, gateway, saver))
         profile = _profile(arms["single"][0], settings, dry_run, prices)
+        sampling = chat_sampling_options(profile, "review")
         snap = snapshot(root, {role: dict(profile) for role in ("writer", "editor")})
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%fZ")
         output = root / "evaluation" / "v3_runs" / stamp
         output.mkdir(parents=True, exist_ok=False)
         report = dict(mode="dry-run" if dry_run else "live", suite=suite, status="running",
+                      committee_version=COMMITTEE_VERSION,
                       stop_reason=None, sources=sources, limit=limit, selected_variants=len(cases),
-                      model=profile["model"], temperature=REVIEW_TEMPERATURE, max_budget_rmb=max_budget,
+                      model=profile["model"], temperature=sampling.get("temperature"),
+                      reasoning_effort=sampling.get("reasoning_effort"),
+                      service_tier=sampling.get("service_tier"), max_budget_rmb=max_budget,
                       prices_rmb_per_million=dict(input=profile["input_price"], output=profile["output_price"]),
                       results=[])
         _save(output, report)
@@ -473,7 +525,9 @@ def run(root, *, suite, dry_run, limit=None, max_budget=DEFAULT_MAX_BUDGET, pric
             report.update(status="interrupted", stop_reason="keyboard_interrupt")
             raise
         finally:
-            _save(output, report)
+            saved = _save(output, report)
+        if any(path.name != name for name, path in saved.items()):
+            report["fallback_files"] = {name: path.name for name, path in saved.items() if path.name != name}
     return output, report
 
 
@@ -517,8 +571,9 @@ def main(argv=None, *, root=ROOT):
     print(f"committee: dropped_unanchored={committee['dropped_unanchored_count']} "
           f"conflicts={committee['conflict_resolutions']}")
     print(f"budget_rmb={report['budget_used_rmb']:.6f}/{report['max_budget_rmb']:.6f}")
-    print(f"results={output / 'results.json'}")
-    print(f"report={output / 'comparison_report.md'}")
+    fallback = report.get("fallback_files", {})
+    print(f"results={output / fallback.get('results.json', 'results.json')}")
+    print(f"report={output / fallback.get('comparison_report.md', 'comparison_report.md')}")
     return int(report["mode"] == "dry-run" and report["status"] == "completed"
                and report["paired_valid_variants"] != report["selected_variants"])
 

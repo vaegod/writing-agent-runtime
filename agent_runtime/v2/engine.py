@@ -1,4 +1,5 @@
 from __future__ import annotations
+from langgraph.errors import GraphInterrupt
 from langgraph.graph import StateGraph, START, END
 from .lifecycle import State, Stage
 from .runtime_helpers import paragraphs, join_fragment, collapse_loops, strip_prefix_replay, tail_after_anchor, bounded_paragraphs, generation_loop, normalize_plan
@@ -8,6 +9,7 @@ from .stages.extraction import ExtractionStage
 from .stages.review import ReviewStage
 from .stages.revision import RevisionStage
 from .context import ContextBuilder
+from .trace import trace_span
 
 
 class Engine(PlanningStage, WritingStage, ExtractionStage, ReviewStage, RevisionStage):
@@ -25,7 +27,15 @@ class Engine(PlanningStage, WritingStage, ExtractionStage, ReviewStage, Revision
     def checkpoint_node(self,name):
         method=getattr(self,name)
         def execute(state):
-            method(state)
+            job_id = state["job_id"]
+            with trace_span(self.store, job_id, name, "worker", "stage", node=name) as span:
+                try:
+                    method(state)
+                except GraphInterrupt:
+                    span["outcome"] = "waiting_author"
+                    self.store.trace_event(job_id, name, "worker", "interrupt_waiting",
+                                           payload={"status": "waiting_author", "node": name})
+                    raise
             job=self.store.get("jobs",state["job_id"])
             revision=self.store.get("revisions",job["revision"]) if job["revision"] else {"chapters":[]}
             cursor=(job.get("repair_queue") or [None])[0] if job["stage"]=="repair" else job.get("extract_chapter") if job["stage"]=="extract" else len(revision["chapters"])+1 if job["stage"]=="write" else None

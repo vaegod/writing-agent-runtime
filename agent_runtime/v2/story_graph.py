@@ -178,12 +178,17 @@ def view(graph,before_chapter=None):
                 note="模型抽取仍待确认；原文、知情时间与故事时间分别保留，回忆和说法不作为当前事实。")
 
 
+def projection_key(revision, plan, brief):
+    return digest([PROJECTION_VERSION, revision["id"], revision["hash"], digest(revision["facts"]),
+                   plan, brief.get("narrator_name")])
+
+
 class StoryGraphRepository:
     def __init__(self,store):
         self.store=store
 
     def ensure(self,revision,plan,brief):
-        key=digest([PROJECTION_VERSION,revision["id"],revision["hash"],digest(revision["facts"]),plan,brief.get("narrator_name")])
+        key = projection_key(revision, plan, brief)
         with self.store.read() as db:
             row=db.execute("SELECT data FROM story_graphs WHERE id=?",(key,)).fetchone()
             if row:return key,json.loads(row[0])

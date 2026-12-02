@@ -8,6 +8,7 @@ import pytest
 
 from agent_runtime.config import load_settings
 from agent_runtime.v2.api import create_app
+from agent_runtime.v2.context import ContextBuilder
 from agent_runtime.v2.efficiency import basis, cached_chapter_checks, decision_key
 from agent_runtime.v2.engine import Engine
 from agent_runtime.v2.primitives import encode
@@ -55,7 +56,8 @@ def run(gateway, job, book, revision, op="committee-test"):
     anchored = [dict(chapter=c["number"], paragraphs=[
         dict(id=n, text=text) for n, text in enumerate(paragraphs(c["text"]), 1)
     ]) for c in revision["chapters"]]
-    return run_review_committee(gateway, job, book, revision, op, anchored)
+    context = ContextBuilder().build(job, book, revision)
+    return run_review_committee(gateway, job, book, revision, op, anchored, story_context=context)
 
 
 def test_send_fanout_overlaps_three_transports_and_reduces_all_findings(setup):
@@ -64,7 +66,7 @@ def test_send_fanout_overlaps_three_transports_and_reduces_all_findings(setup):
     writes = Lock()
     quotes = {
         "continuity_critic": "我收好铜钥匙。",
-        "editorial_critic": "我停在门口。",
+        "editorial_critic": "我停在门口等那封未送到的回信。",
         "compliance_critic": "我抬手看表。",
     }
 
@@ -99,6 +101,7 @@ def test_skill_fragments_are_isolated_and_only_continuity_executes_three_tools(s
             assert "工具" not in payload
             return reply()
         if "工具" in payload:
+            assert payload["tool_choice"] == "auto"
             assert {tool["name"] for tool in payload["工具"]} == {"query_story_graph", "get_chapter_excerpt"}
             return response(encode(dict(content="", tool_calls=[
                 dict(name="get_chapter_excerpt", args=dict(chapter=1, max_chars=15))
@@ -109,7 +112,7 @@ def test_skill_fragments_are_isolated_and_only_continuity_executes_three_tools(s
 
     gateway, job, book, revision = prepared(setup, transport)
     report = run(gateway, job, book, revision)["committee"]
-    assert report["complete"] and report["tool_calls"] == 3 and report["mechanical_precheck_calls"] == 1
+    assert report["complete"] and report["tool_calls"] == 3
     assert report["roles"]["continuity_critic"]["tool_limit_reached"]
     assert report["roles"]["continuity_critic"]["ledger_calls"] == 4
     assert report["roles"]["continuity_critic"]["total_tokens"] == 400
@@ -123,8 +126,17 @@ def test_skill_fragments_are_isolated_and_only_continuity_executes_three_tools(s
             for heading in denied:
                 assert heading not in prompt
             assert "本机规则.md" not in prompt
-            assert all(("机械预检" in message["content"]) == (role == "compliance_critic")
-                       for message in payload["对话"] if message["role"] == "user" and "版本" in message["content"])
+            manuscript = next(json.loads(message["content"]) for message in payload["对话"]
+                              if message["role"] == "user" and message["content"].startswith('{"版本"'))
+            assert ("故事状态摘要" in manuscript) == (role == "continuity_critic")
+            assert "机械预检" not in manuscript and "篇幅检查" not in manuscript
+            if role == "continuity_critic":
+                assert {"分类故事状态", "事实说明", "故事事实"} <= manuscript["故事状态摘要"].keys()
+                assert "另一处独立" in payload["对话"][0]["content"]
+                assert "repetition 指" in payload["对话"][0]["content"]
+                assert "未交代的幕后假设" in payload["对话"][0]["content"]
+            elif role == "compliance_critic":
+                assert "## 分级和处置" not in prompt and "fanqie-policy.md" not in prompt
     assert len(inspections["editorial_critic"]) == len(inspections["compliance_critic"]) == 1
 
 
@@ -159,15 +171,118 @@ def test_arbiter_priority_resolves_conflicts_and_is_independent_of_completion_or
     rows = [preserve, editorial, policy, editorial]
     result = arbiter_node({"findings": rows}, revision=rev)["review"]
     assert result == arbiter_node({"findings": list(reversed(rows))}, revision=rev)["review"]
-    issue, = result["issues"]
-    assert issue["review_source"] == "compliance_critic" and issue["protected"]
+    issues = {item["review_source"]: item for item in result["issues"]}
+    assert issues["compliance_critic"]["committee_action"] == "delete"
+    assert issues["continuity_critic"]["committee_action"] == "manual_review"
+    assert issues["continuity_critic"]["protected"]
+    assert issues["editorial_critic"]["committee_action"] == "delete"
     assert [(note["winner_role"], note["finding"]["critic_role"])
             for note in result["committee"]["conflict_resolutions"]] == [
-                ("compliance_critic", "continuity_critic"), ("continuity_critic", "editorial_critic"),
+                ("compliance_critic", "continuity_critic"),
             ]
     lower = arbiter_node({"findings": rows[:2]}, revision=rev)["review"]
-    assert lower["issues"][0]["review_source"] == "continuity_critic"
+    assert {item["review_source"]: item["committee_action"] for item in lower["issues"]} == {
+        "continuity_critic": "preserve", "editorial_critic": "manual_review",
+    }
     assert lower["committee"]["conflict_resolutions"][0]["finding"]["critic_role"] == "editorial_critic"
+
+
+def test_same_anchor_preserves_policy_and_anchored_causality_in_separate_domains():
+    rev = dict(id="r", chapters=[dict(number=1, text="机器的电源已经断开。\n屏幕仍显示运转中。")])
+    policy = finding("compliance_critic", anchor=2, quote="屏幕仍显示运转中。", action="manual_review")
+    cause = finding("continuity_critic", anchor=2, quote=policy.quote, category="continuity",
+                    related=[dict(chapter=1, paragraph_anchor=1, quote="机器的电源已经断开。")])
+    result = arbiter_node({"findings": [policy, cause]}, revision=rev)["review"]
+    assert {row["category"]: row["defect_type"] for row in result["issues"]} == {
+        "合规": "uncertain", "因果": "contradiction",
+    }
+    assert not result["committee"]["merged_findings"] and not result["committee"]["conflict_resolutions"]
+
+
+def test_low_continuity_and_repetition_are_advisory_with_original_evidence():
+    rev = dict(id="r", chapters=[dict(number=1, text="我收好铜钥匙。")])
+    rows = [finding("continuity_critic", category=category, severity="low")
+            for category in ("continuity", "repetition")]
+    result = arbiter_node({"findings": rows}, revision=rev)["review"]
+    assert result["issues"] == []
+    assert {row["finding"]["category"]: row["finding"]["quote"]
+            for row in result["committee"]["advisory_notes"]} == {
+        "continuity": "我收好铜钥匙。", "repetition": "我收好铜钥匙。",
+    }
+
+
+def test_continuity_preserves_medium_and_high_repetition_and_causality_in_separate_domains():
+    earlier = "警铃响过一次，随后控制台显示已复位。"
+    later = "警铃第一次响起，控制台还在等待复位。"
+    revision = dict(id="r", chapters=[dict(number=1, text=f"{earlier}\n{later}")])
+    related = [dict(chapter=1, paragraph_anchor=1, quote=earlier)]
+    findings = [
+        finding("continuity_critic", anchor=2, quote=later, category=category,
+                severity=severity, related=related)
+        for category, severity in (("repetition", "medium"), ("continuity", "high"))
+    ]
+    result = arbiter_node({"findings": findings}, revision=revision)["review"]
+    assert {(i["category"], i["defect_type"], i["committee_severity"]) for i in result["issues"]} == {
+        ("重复", "replayed_event", "medium"), ("因果", "contradiction", "high"),
+    }
+    assert not result["committee"]["advisory_notes"]
+
+
+@pytest.mark.parametrize("other_severity,winner_evidence", [("medium", 0), ("high", 1)])
+def test_same_domain_duplicate_ranks_severity_before_verified_evidence(other_severity, winner_evidence):
+    rev = dict(id="r", chapters=[dict(number=1, text="我收好铜钥匙。\n门上的锁已经换了。")])
+    bare = finding("continuity_critic", category="continuity")
+    sourced = finding("continuity_critic", category="departure", severity=other_severity,
+                       related=[dict(chapter=1, paragraph_anchor=2, quote="门上的锁已经换了。")])
+    result = arbiter_node({"findings": [bare, sourced]}, revision=rev)["review"]
+    winner, = result["issues"]
+    assert winner["committee_severity"] == "high"
+    assert len(winner["related_evidence"]) == winner_evidence
+    assert len(result["committee"]["merged_findings"]) == 1
+
+
+def test_compliance_repetition_is_out_of_role_even_at_high_severity(setup):
+    def transport(profile, messages, output, json_mode, task):
+        if task == "continuity_critic":
+            return continuity_reply()
+        if task == "compliance_critic":
+            payload = json.loads(messages[1]["content"])
+            allowed = payload["对话"][0]["content"].split("category 只能使用 ")[-1]
+            assert "repetition" not in allowed
+            return reply([finding(task, category="repetition", severity="high")])
+        return reply()
+
+    gateway, job, book, revision = prepared(setup, transport)
+    result = run(gateway, job, book, revision)
+    assert result["committee"]["complete"] and result["issues"] == []
+    note, = result["committee"]["advisory_notes"]
+    assert note["reason"] == "out_of_role" and note["finding"]["category"] == "repetition"
+
+
+@pytest.mark.parametrize("count,complete", [(3, True), (4, False)])
+def test_editorial_schema_enforces_short_single_paragraph_quotes_and_three_findings(count, complete, setup):
+    quote = "我停在门口等那封未送到的回信。"
+
+    def transport(profile, messages, output, json_mode, task):
+        if task == "continuity_critic":
+            return continuity_reply()
+        if task == "editorial_critic":
+            payload = json.loads(messages[1]["content"])
+            schema = payload["JSON_CONTRACT"]
+            assert schema["properties"]["findings"]["maxItems"] == 3
+            properties = schema["$defs"]["_EditorialFinding"]["properties"]
+            assert properties["paragraph_anchor"]["type"] == "integer"
+            assert properties["quote"]["minLength"] == 10 and properties["quote"]["maxLength"] == 30
+            assert properties["issue_summary"]["maxLength"] == properties["action_detail"]["maxLength"] == 30
+            assert output == 4096
+            return reply([finding(task, quote=quote, anchor=1, severity="medium")] * count)
+        return reply()
+
+    gateway, job, book, revision = prepared(setup, transport, quote)
+    result = run(gateway, job, book, revision)["committee"]
+    assert result["complete"] is complete
+    assert result["roles"]["editorial_critic"]["findings_count"] == (3 if complete else 0)
+    assert bool(result["roles"]["editorial_critic"]["error"]) is not complete
 
 
 def test_mode_isolated_in_requests_pov_decisions_and_automatic_stop_basis(setup, monkeypatch):
@@ -339,3 +454,52 @@ def test_high_policy_finding_blocks_automatic_acceptance_without_scheduling_repa
     assert blocker["status"] == "unresolved" and blocker["category"] == "合规"
     assert final["stage"] == "finish" and final["repair_queue"] == []
     assert final["revision"] == source["id"]
+
+
+@pytest.mark.parametrize("mode,invalid_key", [("committee", False), ("committee", True), ("single", False)])
+def test_perspective_source_keys_avoid_redundant_recheck_and_keep_the_existing_fallback(
+    setup, mode, invalid_key,
+):
+    original = "我站在门口，听见钟响。"
+    calls = []
+
+    def transport(profile, messages, output, json_mode, task):
+        if task == "continuity_critic":
+            return continuity_reply()
+        if task in {"editorial_critic", "compliance_critic"}:
+            return reply()
+        if task == "review":
+            return response('{"issues":[],"chapter_checks":[]}')
+        assert task == "pov_review"
+        payload = json.loads(messages[1]["content"])
+        segment = dict(start=1, end=1, source="direct", quote_paragraph=1)
+        if mode == "single":
+            assert "来源段落候选" in payload and "来源选项" not in payload
+            assert "quote_paragraph与source_paragraph只写当前正文段落id" in payload["任务"]
+            segment["source_paragraph"] = 1
+        elif not calls:
+            assert "来源段落候选" not in payload
+            assert payload["来源选项"][0] == dict(key="1:direct:1", chapter=1, source="direct", paragraph=1)
+            example = payload["JSON_CONTRACT"]["chapter_checks"][0]["segments"][0]
+            assert example["source_key"] == "1:direct:1" and "source_paragraph" not in example
+            segment["source_key"] = "2:direct:1" if invalid_key else "1:direct:1"
+        else:
+            assert "当前来源原文" in payload and "程序未通过原因" in payload
+            segment["source_quote"] = original
+        calls.append(payload)
+        return response(encode(dict(issues=[], chapter_checks=[dict(
+            chapter=1, pov="pass", quote=original, reason="已核对全文来源", segments=[segment],
+        )])))
+
+    gateway, job, _, _ = prepared(setup, transport, original, kind="review")
+    gateway.store.update_job(job["id"], review_mode=mode)
+    with SqliteSaver.from_conn_string(":memory:") as saver:
+        assert tick(gateway.store, Engine(gateway.store, gateway, saver))
+    report = gateway.store.get("jobs", job["id"])["quality_report"]
+    assert report["coverage"][0]["pov"] == "pass"
+    assert len(calls) == 1 + invalid_key
+    if mode == "committee":
+        assert report["committee"]["pov_supplement"]["primary_batches"] == 1
+        assert report["committee"]["pov_supplement"]["source_rechecks"] == int(invalid_key)
+    else:
+        assert "committee" not in report
