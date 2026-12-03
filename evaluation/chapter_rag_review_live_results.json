@@ -1,0 +1,137 @@
+{
+  "mode": "live",
+  "model": "gpt-6.2-sol",
+  "cases_per_arm": 4,
+  "execution_note": "Completed paired rows were kept. Incomplete hybrid rows were retried once in a separate store.",
+  "arms": {
+    "existing_tools": {
+      "summary": {
+        "total": 4,
+        "valid": 4,
+        "verified_defects": 1,
+        "positive_cases": 2,
+        "false_positives": 0,
+        "negative_cases": 2,
+        "input_tokens": 20045
+      },
+      "rows": [
+        {
+          "case_id": "seal_custody",
+          "status": "completed",
+          "error": null,
+          "expected_defect": true,
+          "input_tokens": 6315,
+          "verified_finding": false,
+          "tools": [
+            "query_story_graph",
+            "get_chapter_excerpt"
+          ],
+          "related_evidence": []
+        },
+        {
+          "case_id": "watch_location",
+          "status": "completed",
+          "error": null,
+          "expected_defect": true,
+          "input_tokens": 4478,
+          "verified_finding": true,
+          "tools": [
+            "query_story_graph"
+          ],
+          "related_evidence": [
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "quote": "十四点至十四点半，许梨一直在北岸灯房值守，门禁记录显示她没有离开。"
+            }
+          ]
+        },
+        {
+          "case_id": "seal_custody_control",
+          "status": "completed",
+          "error": null,
+          "expected_defect": false,
+          "input_tokens": 4761,
+          "verified_finding": false,
+          "tools": [
+            "query_story_graph"
+          ],
+          "related_evidence": []
+        },
+        {
+          "case_id": "watch_location_control",
+          "status": "completed",
+          "error": null,
+          "expected_defect": false,
+          "input_tokens": 4491,
+          "verified_finding": false,
+          "tools": [
+            "query_story_graph"
+          ],
+          "related_evidence": []
+        }
+      ]
+    },
+    "hybrid": {
+      "summary": {
+        "total": 4,
+        "valid": 1,
+        "verified_defects": 1,
+        "positive_cases": 1,
+        "false_positives": 0,
+        "negative_cases": 0,
+        "input_tokens": 5245
+      },
+      "rows": [
+        {
+          "case_id": "seal_custody",
+          "status": "completed",
+          "error": null,
+          "expected_defect": true,
+          "input_tokens": 5245,
+          "verified_finding": true,
+          "tools": [
+            "search_historical_chapters"
+          ],
+          "related_evidence": [
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "quote": "林覃收起唯一的黄铜封签，放进了随身的内袋。"
+            }
+          ]
+        },
+        {
+          "case_id": "watch_location",
+          "status": "recoverable_error",
+          "error": "模型请求失败：APIConnectionError；结果未知，重试可能再次计费",
+          "expected_defect": true,
+          "input_tokens": null,
+          "verified_finding": false,
+          "tools": [],
+          "related_evidence": []
+        },
+        {
+          "case_id": "seal_custody_control",
+          "status": "recoverable_error",
+          "error": "模型请求失败：APIConnectionError；结果未知，重试可能再次计费",
+          "expected_defect": false,
+          "input_tokens": null,
+          "verified_finding": false,
+          "tools": [],
+          "related_evidence": []
+        },
+        {
+          "case_id": "watch_location_control",
+          "status": "recoverable_error",
+          "error": "模型请求失败：APIConnectionError；结果未知，重试可能再次计费",
+          "expected_defect": false,
+          "input_tokens": null,
+          "verified_finding": false,
+          "tools": [],
+          "related_evidence": []
+        }
+      ]
+    }
+  }
+}

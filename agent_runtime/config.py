@@ -80,6 +80,10 @@ class AgentSettings:
     offline: bool = False
     writing_quality_checks: bool = True
     review_mode: Literal["single", "committee"] = "single"
+    chapter_rag_enabled: bool = True
+    chapter_embedding_base_url: str = ""
+    chapter_embedding_api_key: str = ""
+    chapter_local_bge: bool = False
 
     @property
     def remote_calls_disabled(self) -> bool:
@@ -99,6 +103,10 @@ def load_settings(workspace_root: Path | None = None) -> AgentSettings:
     powershell = shutil.which("pwsh") or shutil.which("powershell") or "powershell"
     return AgentSettings(
         workspace_root=root,
+        chapter_rag_enabled=_bool_env("AGENT_CHAPTER_RAG_ENABLED", True),
+        chapter_embedding_base_url=os.getenv("AGENT_CHAPTER_EMBEDDING_BASE_URL", "").strip(),
+        chapter_embedding_api_key=os.getenv("AGENT_CHAPTER_EMBEDDING_API_KEY", "").strip(),
+        chapter_local_bge=_bool_env("AGENT_CHAPTER_BGE_LOCAL", False),
         story_root=(root / "短篇").resolve(),
         skills_root=(root / "skills").resolve(),
         api_key=os.getenv("OPENAI_COMPATIBLE_API_KEY", "").strip(),

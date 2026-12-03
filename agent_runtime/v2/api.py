@@ -282,7 +282,7 @@ def create_app(root=None):
         profiles=store.setting("profiles",gateway.defaults())
         book,job,reused=store.reset_for_rewrite(
             book_id, req.expected_version, req.instruction, req.budget.model_dump(),
-            req.idempotency_key, snapshot(settings.workspace_root,profiles))
+            req.idempotency_key, snapshot(settings.workspace_root,profiles,chapter_rag=settings.chapter_rag_enabled))
         job=complete_rewrite(store,settings,job["id"])
         book=store.get("books",book_id)
         return dict(book=book,job=public_job(job),reused=reused,
@@ -297,7 +297,7 @@ def create_app(root=None):
         if "review_mode" not in req.model_fields_set and req.review_scope == "full":
             mode = settings.review_mode
         job=store.create_job(book_id,req.expected_version,req.kind,req.instruction,
-                         req.budget.model_dump(),req.idempotency_key,snapshot(settings.workspace_root,profiles),
+                         req.budget.model_dump(),req.idempotency_key,snapshot(settings.workspace_root,profiles,chapter_rag=settings.chapter_rag_enabled),
                          req.brief.model_dump() if req.brief else None,req.chapter_scope,mode,
                          [t.model_dump() for t in req.verification_targets] if req.verification_targets else None,
                          workflow=req.workflow,review_scope=req.review_scope)

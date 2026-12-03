@@ -15,7 +15,7 @@ from .trace import trace_span
 class Engine(PlanningStage, WritingStage, ExtractionStage, ReviewStage, RevisionStage):
     def __init__(self, store, gateway, saver):
         self.store, self.gateway = store, gateway
-        self.context_builder=ContextBuilder()
+        self.context_builder=ContextBuilder(getattr(gateway, 'chapter_retriever', None))
         graph = StateGraph(State)
         for name in (stage.value for stage in Stage):
             graph.add_node(name, self.checkpoint_node(name))

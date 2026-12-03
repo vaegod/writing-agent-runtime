@@ -16,6 +16,7 @@ from typing import Annotated, Callable, ParamSpec, TypeVar
 from langchain_core.tools import BaseTool, tool
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from .chapter_retrieval import paragraph_offsets
 from .departure import departure_conflicts
 from .primitives import digest
 from .repetition import adjacent_copies
@@ -57,6 +58,13 @@ class ChapterExcerptArgs(BaseModel):
         if self.end_paragraph is not None and self.end_paragraph < self.start_paragraph:
             raise ValueError("end_paragraph must be at or after start_paragraph")
         return self
+
+
+class HistoricalSearchArgs(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=512)]
+    before_chapter: PositiveInt
+    limit: int = Field(default=5, ge=1, le=5)
 
 
 class MechanicalGuardsArgs(BaseModel):
@@ -139,17 +147,13 @@ def _graph_for_person(graph: dict, person_name: str, first: int, last: int, hops
     }
 
 
-def _paragraph_offsets(text: str) -> list[tuple[int, int]]:
-    offsets = []
-    start = 0
-    for line in text.splitlines(keepends=True):
-        if line.strip():
-            offsets.append((start + len(line) - len(line.lstrip()), start + len(line.rstrip())))
-        start += len(line)
-    return offsets
-
-
 def _tool_result_summary(name, result):
+    if name == "search_historical_chapters":
+        return dict(ok=result["ok"], error=result.get("error"), mode=result["mode"],
+                    retrieval_ms=result["elapsed_ms"],
+                    chunk_ids=[row["chunk_id"] for row in result["hits"]],
+                    sources=[dict(chapter=row["chapter"], paragraph=row["paragraph"],
+                                  quote=row["content"][:160]) for row in result["hits"]])
     if not result.get("ok"):
         return {"ok": False, "error": result.get("error")}
     if name == "get_chapter_excerpt":
@@ -172,6 +176,7 @@ def _tool_result_summary(name, result):
 def create_review_tools(
     store: Store, book_id: str, *, max_tool_calls: int = 3, author_instruction: str = "",
     expected_revision: str | None = None, trace_job_id: str | None = None,
+    chapter_retriever=None, history_before: int | None = None,
 ) -> list[BaseTool]:
     """Bind V2 read-only tools to the current candidate or accepted revision."""
     budget = _ToolBudget(max_tool_calls)
@@ -235,7 +240,7 @@ def create_review_tools(
         if chapter not in chapters_by_number:
             raise ValueError(f"chapter {chapter} is absent from this revision")
         text = chapters_by_number[chapter]["text"]
-        spans = _paragraph_offsets(text)
+        spans = paragraph_offsets(text)
         last = len(spans) if end_paragraph is None else end_paragraph
         if not start_paragraph <= last <= len(spans):
             raise ValueError("paragraph range is outside this chapter")
@@ -275,4 +280,17 @@ def create_review_tools(
         checks.sort(key=lambda row: (row["chapter"], row["paragraph"], row["kind"]))
         return {"ok": True, "revision": revision_id, "chapters": sorted(requested), "findings": checks}
 
-    return [query_story_graph, get_chapter_excerpt, run_mechanical_guards]
+    tools = [query_story_graph, get_chapter_excerpt, run_mechanical_guards]
+    if chapter_retriever is not None and last_chapter > 1:
+        @tool(args_schema=HistoricalSearchArgs)
+        @instrument
+        def search_historical_chapters(query: str, before_chapter: int, limit: int = 5) -> dict:
+            """按人名、物品或情节搜索指定章之前的原文。填写正在核查的章节号，结果附原文章段。"""
+            if before_chapter > min(history_before or last_chapter, last_chapter):
+                raise ValueError("chapter range is outside this review's history")
+            result = chapter_retriever.search_for_job(trace_job_id, book, revision, [query],
+                                                     before_chapter=before_chapter, limit=limit)
+            return {**result, "ok": bool(result["hits"]), "error": None if result["hits"] else "no_matching_passages"}
+
+        tools.append(search_historical_chapters)
+    return tools

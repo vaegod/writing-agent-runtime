@@ -34,6 +34,7 @@ class Case:
     history_quote: str
     current_quote: str
     state_change: dict
+    expected_defect: bool = True
 
 
 SEAL_HISTORY = "林覃收起唯一的黄铜封签，放进了随身的内袋。"
@@ -133,7 +134,7 @@ def _seed_case(store, case, remaining, profiles, source_root):
     return store.get("books", book["id"]), job, revision
 
 
-def _offline_transport(case):
+def _offline_transport(case, *, hybrid=False):
     """Respond to the actual ToolMessages produced by the continuity loop."""
     def respond(profile, messages, output, json_mode, task):
         payload = json.loads(messages[-1]["content"])
@@ -146,12 +147,21 @@ def _offline_transport(case):
         assert case.history_quote not in encode(manuscript)
         assert task == "continuity_critic" and json_mode and payload["tool_choice"] == "auto"
         if not incoming:
-            data = dict(content="", tool_calls=[dict(name="query_story_graph",
-                args=dict(person_name=case.people[0], end_chapter=case.history_chapter))])
+            if hybrid:
+                data = dict(content="", tool_calls=[dict(name="search_historical_chapters",
+                    args=dict(query=case.current_quote, before_chapter=len(case.chapters)))])
+            else:
+                data = dict(content="", tool_calls=[dict(name="query_story_graph",
+                    args=dict(person_name=case.people[0], end_chapter=case.history_chapter))])
         elif len(incoming) == 1:
-            assert any(row["quote"] == case.history_quote for row in incoming[0]["evidence"])
+            if hybrid:
+                source = next(row for row in incoming[0]["hits"] if case.history_quote in row["content"])
+                source_chapter = source["chapter"]
+            else:
+                assert any(row["quote"] == case.history_quote for row in incoming[0]["evidence"])
+                source_chapter = case.history_chapter
             data = dict(content="", tool_calls=[dict(name="get_chapter_excerpt",
-                args=dict(chapter=case.history_chapter, start_paragraph=1, end_paragraph=1, max_chars=300))])
+                args=dict(chapter=source_chapter, start_paragraph=1, end_paragraph=1, max_chars=300))])
         else:
             evidence = incoming[1]
             assert evidence["excerpt"] == case.history_quote
@@ -162,7 +172,7 @@ def _offline_transport(case):
                 issue_summary="当前章陈述和已核对的历史状态冲突。",
                 evidence_refs=[dict(chapter=evidence["chapter"], paragraph_anchor=evidence["anchors"][0]["paragraph"],
                                     quote=evidence["excerpt"])], suggested_action="manual_review",
-            )])), tool_calls=[])
+            )] if case.expected_defect else [])), tool_calls=[])
         text = encode(data)
         return dict(text=text, finish_reason="stop", served_model=profile["model"],
                     usage={"prompt_tokens": 200, "completion_tokens": 100, "total_tokens": 300})
@@ -184,12 +194,14 @@ def _has_verified_finding(case, issues, tools):
     return False
 
 
-def _run_case(store, gateway, case, budget, dry_run, profiles, root):
+def _run_case(store, gateway, case, budget, dry_run, profiles, root, *, hybrid=False):
     book, job, revision = _seed_case(store, case, budget, profiles, root)
-    gateway.transport = _offline_transport(case) if dry_run else None
+    gateway.transport = None
+    if dry_run:
+        gateway.transport = _offline_transport(case, hybrid=True) if hybrid else _offline_transport(case)
     job = store.claim(job["id"])
     with trace_span(store, job["id"], "review", "worker", "stage", node="continuity", chapter=len(case.chapters)) as span:
-        review = run_chapter_continuity(gateway, job, book, revision, len(case.chapters))
+        review = run_chapter_continuity(gateway, job, book, revision, len(case.chapters), hybrid=hybrid)
         stats = review["committee"]["roles"]["continuity_critic"]
         if stats["error"]:
             span["outcome"] = "error"
@@ -203,6 +215,7 @@ def _run_case(store, gateway, case, budget, dry_run, profiles, root):
                 history_source_chapter=case.history_chapter, status=trace["status"], error=stats["error"],
                 elapsed_ms=next(row["duration_ms"] for row in trace["spans"] if row["kind"] == "stage"),
                 tool_calls=stats["tool_calls"], verified_finding=verified, findings=findings,
+                expected_defect=case.expected_defect, input_tokens=stats["input_tokens"],
                 budget_used_rmb=trace["budget"]["cost"], trace=trace)
 
 

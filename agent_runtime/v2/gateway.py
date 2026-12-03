@@ -12,6 +12,7 @@ from threading import Lock, local
 from .primitives import encode, digest, Conflict
 from .lifecycle import can_model
 from .budget import BudgetLedger
+from .chapter_retrieval import ChapterRetriever
 from .response_contracts import ResponseContracts
 from .trace import current_span_id
 
@@ -27,7 +28,7 @@ from .prompting import COMMITTEE_SKILLS, PromptCompiler
 from .model_transport import ModelTransport
 
 
-def snapshot(root: Path, profiles):
+def snapshot(root: Path, profiles, *, chapter_rag=False):
     files = {}
     for name in SKILLS:
         base = root / "skills" / name
@@ -37,7 +38,10 @@ def snapshot(root: Path, profiles):
     for name in ("本机规则.md", "投稿指南_腾讯文档_清洗版.md"):
         text = (root / name).read_text(encoding="utf-8-sig")
         files[name] = dict(text=text, hash=digest(text))
-    return dict(files=files, profiles=profiles)
+    result = dict(files=files, profiles=profiles)
+    if chapter_rag:
+        result["chapter_rag"] = True
+    return result
 
 
 
@@ -76,6 +80,7 @@ class Gateway(PromptCompiler, ModelTransport):
     def __init__(self, store, settings, transport=None):
         self.store, self.settings, self.transport = store, settings, transport
         self.ledger=BudgetLedger()
+        self.chapter_retriever = ChapterRetriever.from_settings(store, settings)
         self.contracts=ResponseContracts()
         self._request_context = local()
 

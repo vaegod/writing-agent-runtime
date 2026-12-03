@@ -1,0 +1,2246 @@
+{
+  "dataset": "synthetic_history_v1",
+  "chapter_count": 24,
+  "query_count": 24,
+  "embedding_model": "BAAI/bge-small-zh-v1.5",
+  "modes": {
+    "bm25": {
+      "total": 24,
+      "hits_at_5": 17,
+      "mrr_at_5": 0.6806,
+      "retrieval_p95_ms": 3.101,
+      "rows": [
+        {
+          "id": "01-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 2.756,
+          "hits": [
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            },
+            {
+              "chapter": 9,
+              "paragraph": 1,
+              "chunk_id": "1f39b5c1c688f521c46a289c2f0f79856e249cffa199a7c51332226dfb455cb6"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            }
+          ]
+        },
+        {
+          "id": "01-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 2.984,
+          "hits": [
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            },
+            {
+              "chapter": 9,
+              "paragraph": 1,
+              "chunk_id": "1f39b5c1c688f521c46a289c2f0f79856e249cffa199a7c51332226dfb455cb6"
+            }
+          ]
+        },
+        {
+          "id": "02-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 2.173,
+          "hits": [
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            },
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            },
+            {
+              "chapter": 14,
+              "paragraph": 1,
+              "chunk_id": "d0d94763c35f8b0a2a468c9f5c4d03c51272937c507600dfb465451a72463e16"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            }
+          ]
+        },
+        {
+          "id": "02-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 2.974,
+          "hits": [
+            {
+              "chapter": 13,
+              "paragraph": 1,
+              "chunk_id": "647f6f86995c43703512161a76b56c88770473e7ce5022bb6bfec6decaa260b4"
+            },
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            },
+            {
+              "chapter": 14,
+              "paragraph": 1,
+              "chunk_id": "d0d94763c35f8b0a2a468c9f5c4d03c51272937c507600dfb465451a72463e16"
+            },
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            }
+          ]
+        },
+        {
+          "id": "03-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 2.35,
+          "hits": [
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 4,
+              "paragraph": 1,
+              "chunk_id": "fb3d3ea23e1a76c8cbe05936267408d614090d67e44d97878a8c9f212b1683cf"
+            },
+            {
+              "chapter": 16,
+              "paragraph": 1,
+              "chunk_id": "f38021e3f25e33e343c079922e41774949667e9a589f9c035c66cd156b437ced"
+            }
+          ]
+        },
+        {
+          "id": "03-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 2.506,
+          "hits": []
+        },
+        {
+          "id": "04-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 2.582,
+          "hits": [
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 4,
+              "paragraph": 1,
+              "chunk_id": "fb3d3ea23e1a76c8cbe05936267408d614090d67e44d97878a8c9f212b1683cf"
+            },
+            {
+              "chapter": 16,
+              "paragraph": 1,
+              "chunk_id": "f38021e3f25e33e343c079922e41774949667e9a589f9c035c66cd156b437ced"
+            }
+          ]
+        },
+        {
+          "id": "04-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 2.978,
+          "hits": [
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            },
+            {
+              "chapter": 20,
+              "paragraph": 1,
+              "chunk_id": "1075a9202f3c2aede2493f0b4e6fab89327d7ec7ebfc39672a4bf91a2e4cb9c8"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            },
+            {
+              "chapter": 4,
+              "paragraph": 1,
+              "chunk_id": "fb3d3ea23e1a76c8cbe05936267408d614090d67e44d97878a8c9f212b1683cf"
+            }
+          ]
+        },
+        {
+          "id": "05-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 2.801,
+          "hits": [
+            {
+              "chapter": 9,
+              "paragraph": 1,
+              "chunk_id": "1f39b5c1c688f521c46a289c2f0f79856e249cffa199a7c51332226dfb455cb6"
+            }
+          ]
+        },
+        {
+          "id": "05-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 2.25,
+          "hits": [
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            },
+            {
+              "chapter": 20,
+              "paragraph": 1,
+              "chunk_id": "1075a9202f3c2aede2493f0b4e6fab89327d7ec7ebfc39672a4bf91a2e4cb9c8"
+            },
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            }
+          ]
+        },
+        {
+          "id": "06-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 3.122,
+          "hits": [
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            }
+          ]
+        },
+        {
+          "id": "06-paraphrase",
+          "kind": "paraphrase",
+          "rank": 3,
+          "elapsed_ms": 2.274,
+          "hits": [
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            }
+          ]
+        },
+        {
+          "id": "07-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 2.342,
+          "hits": [
+            {
+              "chapter": 13,
+              "paragraph": 1,
+              "chunk_id": "647f6f86995c43703512161a76b56c88770473e7ce5022bb6bfec6decaa260b4"
+            },
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            },
+            {
+              "chapter": 14,
+              "paragraph": 1,
+              "chunk_id": "d0d94763c35f8b0a2a468c9f5c4d03c51272937c507600dfb465451a72463e16"
+            },
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            }
+          ]
+        },
+        {
+          "id": "07-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 2.12,
+          "hits": [
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            }
+          ]
+        },
+        {
+          "id": "08-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 2.022,
+          "hits": [
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            }
+          ]
+        },
+        {
+          "id": "08-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 4.132,
+          "hits": [
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            },
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            }
+          ]
+        },
+        {
+          "id": "09-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 1.951,
+          "hits": [
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            },
+            {
+              "chapter": 20,
+              "paragraph": 1,
+              "chunk_id": "1075a9202f3c2aede2493f0b4e6fab89327d7ec7ebfc39672a4bf91a2e4cb9c8"
+            },
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            }
+          ]
+        },
+        {
+          "id": "09-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 2.411,
+          "hits": [
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            }
+          ]
+        },
+        {
+          "id": "10-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 2.622,
+          "hits": [
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            }
+          ]
+        },
+        {
+          "id": "10-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 2.774,
+          "hits": []
+        },
+        {
+          "id": "11-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 2.046,
+          "hits": [
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            }
+          ]
+        },
+        {
+          "id": "11-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 1.896,
+          "hits": [
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            }
+          ]
+        },
+        {
+          "id": "12-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 2.341,
+          "hits": [
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            },
+            {
+              "chapter": 20,
+              "paragraph": 1,
+              "chunk_id": "1075a9202f3c2aede2493f0b4e6fab89327d7ec7ebfc39672a4bf91a2e4cb9c8"
+            },
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            }
+          ]
+        },
+        {
+          "id": "12-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 2.313,
+          "hits": [
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 13,
+              "paragraph": 1,
+              "chunk_id": "647f6f86995c43703512161a76b56c88770473e7ce5022bb6bfec6decaa260b4"
+            }
+          ]
+        }
+      ]
+    },
+    "vector": {
+      "total": 24,
+      "hits_at_5": 18,
+      "mrr_at_5": 0.75,
+      "retrieval_p95_ms": 10.126,
+      "rows": [
+        {
+          "id": "01-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 9.544,
+          "hits": [
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 9,
+              "paragraph": 1,
+              "chunk_id": "1f39b5c1c688f521c46a289c2f0f79856e249cffa199a7c51332226dfb455cb6"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            }
+          ]
+        },
+        {
+          "id": "01-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 8.215,
+          "hits": [
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            }
+          ]
+        },
+        {
+          "id": "02-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 7.449,
+          "hits": [
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            }
+          ]
+        },
+        {
+          "id": "02-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 10.134,
+          "hits": [
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            },
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            },
+            {
+              "chapter": 14,
+              "paragraph": 1,
+              "chunk_id": "d0d94763c35f8b0a2a468c9f5c4d03c51272937c507600dfb465451a72463e16"
+            }
+          ]
+        },
+        {
+          "id": "03-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 8.7,
+          "hits": [
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            }
+          ]
+        },
+        {
+          "id": "03-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 10.083,
+          "hits": [
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            }
+          ]
+        },
+        {
+          "id": "04-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 10.06,
+          "hits": [
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            }
+          ]
+        },
+        {
+          "id": "04-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 10.048,
+          "hits": [
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            }
+          ]
+        },
+        {
+          "id": "05-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 8.326,
+          "hits": [
+            {
+              "chapter": 9,
+              "paragraph": 1,
+              "chunk_id": "1f39b5c1c688f521c46a289c2f0f79856e249cffa199a7c51332226dfb455cb6"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 4,
+              "paragraph": 1,
+              "chunk_id": "fb3d3ea23e1a76c8cbe05936267408d614090d67e44d97878a8c9f212b1683cf"
+            },
+            {
+              "chapter": 16,
+              "paragraph": 1,
+              "chunk_id": "f38021e3f25e33e343c079922e41774949667e9a589f9c035c66cd156b437ced"
+            }
+          ]
+        },
+        {
+          "id": "05-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 9.54,
+          "hits": [
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 4,
+              "paragraph": 1,
+              "chunk_id": "fb3d3ea23e1a76c8cbe05936267408d614090d67e44d97878a8c9f212b1683cf"
+            },
+            {
+              "chapter": 16,
+              "paragraph": 1,
+              "chunk_id": "f38021e3f25e33e343c079922e41774949667e9a589f9c035c66cd156b437ced"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            }
+          ]
+        },
+        {
+          "id": "06-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 9.32,
+          "hits": [
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            },
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            }
+          ]
+        },
+        {
+          "id": "06-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 9.804,
+          "hits": [
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            }
+          ]
+        },
+        {
+          "id": "07-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 8.064,
+          "hits": [
+            {
+              "chapter": 13,
+              "paragraph": 1,
+              "chunk_id": "647f6f86995c43703512161a76b56c88770473e7ce5022bb6bfec6decaa260b4"
+            },
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            },
+            {
+              "chapter": 14,
+              "paragraph": 1,
+              "chunk_id": "d0d94763c35f8b0a2a468c9f5c4d03c51272937c507600dfb465451a72463e16"
+            },
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            }
+          ]
+        },
+        {
+          "id": "07-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 11.249,
+          "hits": [
+            {
+              "chapter": 13,
+              "paragraph": 1,
+              "chunk_id": "647f6f86995c43703512161a76b56c88770473e7ce5022bb6bfec6decaa260b4"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            }
+          ]
+        },
+        {
+          "id": "08-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 8.798,
+          "hits": [
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 9,
+              "paragraph": 1,
+              "chunk_id": "1f39b5c1c688f521c46a289c2f0f79856e249cffa199a7c51332226dfb455cb6"
+            },
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            }
+          ]
+        },
+        {
+          "id": "08-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 9.86,
+          "hits": [
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            }
+          ]
+        },
+        {
+          "id": "09-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 7.069,
+          "hits": [
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            }
+          ]
+        },
+        {
+          "id": "09-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 7.971,
+          "hits": [
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            }
+          ]
+        },
+        {
+          "id": "10-exact",
+          "kind": "exact",
+          "rank": null,
+          "elapsed_ms": 7.847,
+          "hits": [
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            }
+          ]
+        },
+        {
+          "id": "10-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 8.208,
+          "hits": [
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            }
+          ]
+        },
+        {
+          "id": "11-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 6.921,
+          "hits": [
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            }
+          ]
+        },
+        {
+          "id": "11-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 8.468,
+          "hits": [
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            },
+            {
+              "chapter": 14,
+              "paragraph": 1,
+              "chunk_id": "d0d94763c35f8b0a2a468c9f5c4d03c51272937c507600dfb465451a72463e16"
+            }
+          ]
+        },
+        {
+          "id": "12-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 7.265,
+          "hits": [
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            }
+          ]
+        },
+        {
+          "id": "12-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 8.7,
+          "hits": [
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 13,
+              "paragraph": 1,
+              "chunk_id": "647f6f86995c43703512161a76b56c88770473e7ce5022bb6bfec6decaa260b4"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            },
+            {
+              "chapter": 20,
+              "paragraph": 1,
+              "chunk_id": "1075a9202f3c2aede2493f0b4e6fab89327d7ec7ebfc39672a4bf91a2e4cb9c8"
+            }
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "total": 24,
+      "hits_at_5": 21,
+      "mrr_at_5": 0.7618,
+      "retrieval_p95_ms": 10.082,
+      "rows": [
+        {
+          "id": "01-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 8.323,
+          "hits": [
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 9,
+              "paragraph": 1,
+              "chunk_id": "1f39b5c1c688f521c46a289c2f0f79856e249cffa199a7c51332226dfb455cb6"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            }
+          ]
+        },
+        {
+          "id": "01-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 8.923,
+          "hits": [
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            }
+          ]
+        },
+        {
+          "id": "02-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 8.951,
+          "hits": [
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            }
+          ]
+        },
+        {
+          "id": "02-paraphrase",
+          "kind": "paraphrase",
+          "rank": 4,
+          "elapsed_ms": 7.906,
+          "hits": [
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            },
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            },
+            {
+              "chapter": 14,
+              "paragraph": 1,
+              "chunk_id": "d0d94763c35f8b0a2a468c9f5c4d03c51272937c507600dfb465451a72463e16"
+            },
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            },
+            {
+              "chapter": 13,
+              "paragraph": 1,
+              "chunk_id": "647f6f86995c43703512161a76b56c88770473e7ce5022bb6bfec6decaa260b4"
+            }
+          ]
+        },
+        {
+          "id": "03-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 7.364,
+          "hits": [
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            }
+          ]
+        },
+        {
+          "id": "03-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 9.795,
+          "hits": [
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            }
+          ]
+        },
+        {
+          "id": "04-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 7.57,
+          "hits": [
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 4,
+              "paragraph": 1,
+              "chunk_id": "fb3d3ea23e1a76c8cbe05936267408d614090d67e44d97878a8c9f212b1683cf"
+            }
+          ]
+        },
+        {
+          "id": "04-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 8.606,
+          "hits": [
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 20,
+              "paragraph": 1,
+              "chunk_id": "1075a9202f3c2aede2493f0b4e6fab89327d7ec7ebfc39672a4bf91a2e4cb9c8"
+            }
+          ]
+        },
+        {
+          "id": "05-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 7.118,
+          "hits": [
+            {
+              "chapter": 9,
+              "paragraph": 1,
+              "chunk_id": "1f39b5c1c688f521c46a289c2f0f79856e249cffa199a7c51332226dfb455cb6"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 4,
+              "paragraph": 1,
+              "chunk_id": "fb3d3ea23e1a76c8cbe05936267408d614090d67e44d97878a8c9f212b1683cf"
+            },
+            {
+              "chapter": 16,
+              "paragraph": 1,
+              "chunk_id": "f38021e3f25e33e343c079922e41774949667e9a589f9c035c66cd156b437ced"
+            }
+          ]
+        },
+        {
+          "id": "05-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 9.077,
+          "hits": [
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            },
+            {
+              "chapter": 20,
+              "paragraph": 1,
+              "chunk_id": "1075a9202f3c2aede2493f0b4e6fab89327d7ec7ebfc39672a4bf91a2e4cb9c8"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            }
+          ]
+        },
+        {
+          "id": "06-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 8.213,
+          "hits": [
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            },
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            }
+          ]
+        },
+        {
+          "id": "06-paraphrase",
+          "kind": "paraphrase",
+          "rank": 2,
+          "elapsed_ms": 8.115,
+          "hits": [
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            }
+          ]
+        },
+        {
+          "id": "07-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 6.99,
+          "hits": [
+            {
+              "chapter": 13,
+              "paragraph": 1,
+              "chunk_id": "647f6f86995c43703512161a76b56c88770473e7ce5022bb6bfec6decaa260b4"
+            },
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            },
+            {
+              "chapter": 14,
+              "paragraph": 1,
+              "chunk_id": "d0d94763c35f8b0a2a468c9f5c4d03c51272937c507600dfb465451a72463e16"
+            },
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            }
+          ]
+        },
+        {
+          "id": "07-paraphrase",
+          "kind": "paraphrase",
+          "rank": 3,
+          "elapsed_ms": 10.127,
+          "hits": [
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 13,
+              "paragraph": 1,
+              "chunk_id": "647f6f86995c43703512161a76b56c88770473e7ce5022bb6bfec6decaa260b4"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            }
+          ]
+        },
+        {
+          "id": "08-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 8.181,
+          "hits": [
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 9,
+              "paragraph": 1,
+              "chunk_id": "1f39b5c1c688f521c46a289c2f0f79856e249cffa199a7c51332226dfb455cb6"
+            },
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            }
+          ]
+        },
+        {
+          "id": "08-paraphrase",
+          "kind": "paraphrase",
+          "rank": null,
+          "elapsed_ms": 9.699,
+          "hits": [
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            }
+          ]
+        },
+        {
+          "id": "09-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 7.434,
+          "hits": [
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 7,
+              "paragraph": 1,
+              "chunk_id": "9bb4b95f4fe65bafb6bd01886a972c1f5313e14f6d291ff834815ddf4fb0319a"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            }
+          ]
+        },
+        {
+          "id": "09-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 9.827,
+          "hits": [
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 3,
+              "paragraph": 1,
+              "chunk_id": "e1b1dd02c9ec889ad6f85437295b1aa0160f0f369140d461770fc2adcb73a128"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            }
+          ]
+        },
+        {
+          "id": "10-exact",
+          "kind": "exact",
+          "rank": 5,
+          "elapsed_ms": 7.91,
+          "hits": [
+            {
+              "chapter": 6,
+              "paragraph": 1,
+              "chunk_id": "d3e8ae208cb65c727906a111cdebc3a3d3fd249484694b45c5ba1d70c04692e0"
+            },
+            {
+              "chapter": 18,
+              "paragraph": 1,
+              "chunk_id": "4e21606a38d7314134b1bb57ae9130bfd0eeefa802e8893a3cb15094e3e54098"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            }
+          ]
+        },
+        {
+          "id": "10-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 10.443,
+          "hits": [
+            {
+              "chapter": 19,
+              "paragraph": 1,
+              "chunk_id": "e83cd3352550f5f6bcbe4d68dd3dee2b8a6bec77f870db01993005eacfb506ef"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 5,
+              "paragraph": 1,
+              "chunk_id": "efc2ef25ce61658d6ffa749ebbb37e83e3dd7b13958673b68abffae0559ef304"
+            },
+            {
+              "chapter": 17,
+              "paragraph": 1,
+              "chunk_id": "397cf8657e35553321c71a793dfb5d2e5ccd0bc0ca1f4dd4940fa4dea39322f5"
+            },
+            {
+              "chapter": 2,
+              "paragraph": 1,
+              "chunk_id": "4ab42c39b36100241be9fe16b133ca4ff1718c97f89850b4bcf06d3202b9e470"
+            }
+          ]
+        },
+        {
+          "id": "11-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 8.043,
+          "hits": [
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 1,
+              "paragraph": 1,
+              "chunk_id": "f7a27e959c533448444ea7bc811e0f1bea5a309fb1ab76134d51d9b57ef8ca91"
+            }
+          ]
+        },
+        {
+          "id": "11-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 8.461,
+          "hits": [
+            {
+              "chapter": 21,
+              "paragraph": 1,
+              "chunk_id": "bf85affefaed2036e1bade38a1cfb5c6482340780d35a15a8de27a30bf2213ac"
+            },
+            {
+              "chapter": 10,
+              "paragraph": 1,
+              "chunk_id": "63fea6804b1d670c1bc9864652f4e3be327a93b602eebfd8cba7be227bc0d194"
+            },
+            {
+              "chapter": 22,
+              "paragraph": 1,
+              "chunk_id": "cd912a9bc6e8821281a6515f3e2c5b4909d864f720d2a8651af586501b8b38b7"
+            },
+            {
+              "chapter": 9,
+              "paragraph": 1,
+              "chunk_id": "1f39b5c1c688f521c46a289c2f0f79856e249cffa199a7c51332226dfb455cb6"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            }
+          ]
+        },
+        {
+          "id": "12-exact",
+          "kind": "exact",
+          "rank": 1,
+          "elapsed_ms": 7.511,
+          "hits": [
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            },
+            {
+              "chapter": 20,
+              "paragraph": 1,
+              "chunk_id": "1075a9202f3c2aede2493f0b4e6fab89327d7ec7ebfc39672a4bf91a2e4cb9c8"
+            },
+            {
+              "chapter": 12,
+              "paragraph": 1,
+              "chunk_id": "c56ff73b470b9cadba9d77d145eb3c6601a17d51db49db920732b7c8274148c4"
+            },
+            {
+              "chapter": 24,
+              "paragraph": 1,
+              "chunk_id": "b357965d00be2f2e1f10cbe1cd0144a7106f2ab7f4f3a77837f351aa6f62d6a3"
+            }
+          ]
+        },
+        {
+          "id": "12-paraphrase",
+          "kind": "paraphrase",
+          "rank": 1,
+          "elapsed_ms": 8.0,
+          "hits": [
+            {
+              "chapter": 23,
+              "paragraph": 1,
+              "chunk_id": "0cc2d3630a4eabe65534df2884f88b40ff19e33fb2ef3b275eb82d086d7424d4"
+            },
+            {
+              "chapter": 13,
+              "paragraph": 1,
+              "chunk_id": "647f6f86995c43703512161a76b56c88770473e7ce5022bb6bfec6decaa260b4"
+            },
+            {
+              "chapter": 15,
+              "paragraph": 1,
+              "chunk_id": "c716166d28b300d99f658fe05f2cd6b7cc9b03ad0862ca9e9137b7ae375b83a4"
+            },
+            {
+              "chapter": 11,
+              "paragraph": 1,
+              "chunk_id": "71c4458df821f1bb2d072a2e2a7194e89b260bf181999984b598a5d197ab308f"
+            },
+            {
+              "chapter": 8,
+              "paragraph": 1,
+              "chunk_id": "fedb8641aa2a8d1c68f677426d2856386397e3ee783247125ba0196f17ac4b79"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

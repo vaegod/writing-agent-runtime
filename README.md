@@ -16,7 +16,7 @@ flowchart LR
     Judge["确定性主编仲裁<br/>核对引文 · 按类别合并 · 隔离动作冲突"]
     Adapter["V2GatewayChatModel<br/>LangChain Core 契约适配"]
     Chat["Gateway<br/>契约校验 · 请求幂等 · 预算预留与结算"]
-    Tool["只读 @tool<br/>故事图与章节取证 · 机械守卫"]
+    Tool["只读 @tool<br/>故事图 · 历史章节混合检索 · 原文取证"]
     DB[("业务 SQLite · data.sqlite3<br/>事务 · 请求账本 · 预算 · 故事图 · Trace Span")]
     CP[("检查点 SQLite · checkpoints.sqlite3")]
     Model["OpenAI-compatible 模型"]
@@ -46,6 +46,36 @@ flowchart LR
 3. **审改防劣化与停机。** 补丁匹配当前原文，提交前检查新增复读、时序问题和事实证据。连续无可核验改善或审稿依据未变时停止自动处理，保存候选及未解决意见，交作者决定。见 [补丁安全门禁](agent_runtime/v2/revision_safety.py)、[停机策略](agent_runtime/v2/review_stopping.py)。
 4. **三路审稿与确定性仲裁。** `Send` 并行派发角色专属 Skill。连续性官通过只读工具核查正文，调用数有硬上限。Fan-in 校验引文锚点，按缺陷大类聚簇，按优先级裁决互斥动作，低严重度意见进入 `advisory_notes`。见 [委员会](agent_runtime/v2/review_committee.py)、[只读工具](agent_runtime/v2/review_tools.py)。
 5. **Vue 实时可观测性。** SSE 用事件 ID 续传角色进度、工具调用、仲裁和预算变化。Trace 接口按 Span 输出角色用量和并行重叠时间，前端渲染瀑布图。审稿意见可以定位对应版本的原文，候选可对照并由作者采纳。见 [Trace](agent_runtime/v2/trace.py)、[Vue 工作台](frontend/)。
+
+## 历史章节混合检索
+
+逐章起草从当前场景和人物线索生成查询，向写作上下文加入最多五段已写正文，同时保留故事状态。并行审稿的连续性角色可以调用 search_historical_chapters，再按章段复核原文。工具记录查询、命中切片和耗时。原文引证仍由既有仲裁核验。
+
+章节按段落聚合切片，单块至多 500 字，边界允许重叠。SQLite 按作品、章号及内容指纹缓存切片和向量。检索只读取当前任务绑定版本的前文章节，修改后的章节重新索引，未变化的章节复用缓存。jieba + BM25 与 BGE 各召回十条，经 RRF 融合后去除高度重叠的片段。
+
+- 本地 BGE：安装 fastembed==0.9.1，设置 AGENT_CHAPTER_BGE_LOCAL=1。首次使用会下载 BAAI/bge-small-zh-v1.5，后续在本机推理。
+- 远程 BGE：复用 EMBEDDING_MODEL、EMBEDDING_DIMENSIONS 和 EMBEDDING_BATCH_SIZE。模型和嵌入服务分开时，另设 AGENT_CHAPTER_EMBEDDING_BASE_URL、AGENT_CHAPTER_EMBEDDING_API_KEY。
+- 向量不可用时保留 BM25。设置 AGENT_CHAPTER_RAG_ENABLED=0 可复跑升级前的流程。
+
+### 评测
+
+本地 BGE 在 24 章合成稿上验证了 12 条精确实体查询和 12 条情节改写查询。命中要求返回片段包含标注的原文。
+
+| 方案 | 前五条命中数 | MRR@5 |
+| --- | ---: | ---: |
+| BM25 | 17/24 | 0.6806 |
+| BGE | 18/24 | 0.7500 |
+| BM25 + BGE + RRF | 21/24 | 0.7618 |
+
+[逐条结果](evaluation/chapter_rag_retrieval_results.json)同时记录预热后耗时。该实验衡量检索命中，审稿质量沿用独立对照。下列命令分别复跑检索评测和四个审稿样例的工具、引证流程。审稿 dry-run 使用确定性的模型替身。
+
+~~~bash
+python -m evaluation.chapter_rag_benchmark --out chapter_rag_retrieval.json
+python -m evaluation.chapter_rag_review_benchmark --dry-run --out chapter_rag_review.json
+~~~
+
+
+同模型在线对照中，原工具组完成 4 个样例，混合检索组完成 1 个样例。混合检索成功通过搜索工具找回第 1 章的封签归属原文并核实冲突，其余 3 个样例因模型连接失败未完成。该次运行无法比较两组的整体审稿召回、误报或 Token 用量。[在线对照逐例状态](evaluation/chapter_rag_review_live_results.json)
 
 ## Eval 驱动演进
 

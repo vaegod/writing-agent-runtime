@@ -61,6 +61,15 @@ class Store:
             CREATE TABLE IF NOT EXISTS job_index(id TEXT PRIMARY KEY,book_id TEXT NOT NULL,status TEXT NOT NULL,
                 stage TEXT NOT NULL,updated REAL NOT NULL,created REAL NOT NULL,last_served REAL NOT NULL DEFAULT 0);
             CREATE INDEX IF NOT EXISTS runnable_jobs ON job_index(status,last_served,created);
+            CREATE TABLE IF NOT EXISTS story_chunks(
+                book_id TEXT NOT NULL, chapter INTEGER NOT NULL, version_key TEXT NOT NULL, data TEXT NOT NULL,
+                PRIMARY KEY(book_id,chapter,version_key));
+            CREATE TABLE IF NOT EXISTS story_retrieval_results(
+                book_id TEXT NOT NULL, job_id TEXT NOT NULL, request_key TEXT NOT NULL, data TEXT NOT NULL,
+                PRIMARY KEY(book_id,job_id,request_key));
+            CREATE TABLE IF NOT EXISTS story_chunk_vectors(
+                book_id TEXT NOT NULL, chunk_id TEXT NOT NULL, model_key TEXT NOT NULL, vector BLOB NOT NULL,
+                PRIMARY KEY(book_id,model_key,chunk_id));
             CREATE TABLE IF NOT EXISTS story_graphs(id TEXT PRIMARY KEY,book_id TEXT NOT NULL,revision_id TEXT NOT NULL,data TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS story_entities(graph_id TEXT NOT NULL,id TEXT NOT NULL,name TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(graph_id,id));
             CREATE TABLE IF NOT EXISTS story_relations(graph_id TEXT NOT NULL,id INTEGER NOT NULL,source TEXT NOT NULL,predicate TEXT NOT NULL,target TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(graph_id,id));

@@ -259,6 +259,9 @@ class BookService:
             for table in ("story_entities","story_relations"):
                 db.execute(f"DELETE FROM {table} WHERE graph_id IN (SELECT id FROM story_graphs WHERE book_id=?)",(book_id,))
             db.execute("DELETE FROM story_graphs WHERE book_id=?",(book_id,))
+            db.execute("DELETE FROM story_chunks WHERE book_id=?", (book_id,))
+            db.execute("DELETE FROM story_retrieval_results WHERE book_id=?", (book_id,))
+            db.execute("DELETE FROM story_chunk_vectors WHERE book_id=?", (book_id,))
 
             # The brief, plan, title and current lead are the preserved setting.
             book["brief_history"] = []
